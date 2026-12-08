@@ -127,6 +127,7 @@ class ImportWordPress extends Command
 
         $barra = $this->output->createProgressBar(count($productos));
         $importados = 0;
+        $actualizados = 0;
 
         foreach ($productos as $p) {
             $meta = $this->metaDePost($p->ID);
@@ -188,31 +189,44 @@ class ImportWordPress extends Command
 
             $dj = $djTermId ? Dj::where('wp_term_id', $djTermId)->first() : null;
 
-            Track::updateOrCreate(
-                ['wp_product_id' => $p->ID],
-                [
-                    'title'         => $p->post_title,
-                    'slug'          => $this->slugUnico($p->post_name ?: $p->post_title, $p->ID),
-                    'type'          => $tipo,
-                    'dj_id'         => $dj?->id,
-                    'genre_id'      => $genreId,
-                    'artist'        => $artista ?: null,
-                    'bpm'           => $bpm ?: null,
-                    'preview_url'   => $previewUrl,
-                    'file_url'      => $fileUrl,
-                    'price'         => (float) ($meta['_price'] ?? 0),
-                    'released_at'   => substr($p->post_date, 0, 10),
-                    'wp_attributes' => $attrs,
-                    'active'        => true,
-                ]
-            );
+            $track = Track::firstOrNew(['wp_product_id' => $p->ID]);
+            $nuevo = ! $track->exists;
+            $datos = [
+                'title'         => $p->post_title,
+                'slug'          => $this->slugUnico($p->post_name ?: $p->post_title, $p->ID),
+                'type'          => $tipo,
+                'dj_id'         => $dj?->id,
+                'genre_id'      => $genreId,
+                'artist'        => $artista ?: null,
+                'bpm'           => $bpm ?: null,
+                'preview_url'   => $previewUrl,
+                'file_url'      => $fileUrl,
+                'price'         => (float) ($meta['_price'] ?? 0),
+                'released_at'   => substr($p->post_date, 0, 10),
+                'wp_attributes' => $attrs,
+            ];
+            if (! $nuevo) {
+                // Al re-sincronizar no se pierden los enlaces subidos desde
+                // Laravel cuando en WordPress ese campo está vacío.
+                foreach (['preview_url', 'file_url'] as $campo) {
+                    if (empty($datos[$campo])) {
+                        unset($datos[$campo]);
+                    }
+                }
+            }
+            $track->fill($datos);
+            if ($nuevo) {
+                // Solo al crear: no se reactiva lo que se desactivó en el admin.
+                $track->active = true;
+            }
+            $track->save();
 
-            $importados++;
+            $nuevo ? $importados++ : $actualizados++;
             $barra->advance();
         }
         $barra->finish();
         $this->newLine();
-        $this->info("Tracks importados: {$importados}");
+        $this->info("Tracks: {$importados} nuevos, {$actualizados} actualizados");
 
         // Foto de cada DJ: la imagen del producto más reciente.
         foreach (Dj::whereNull('image_url')->get() as $dj) {
@@ -237,30 +251,44 @@ class ImportWordPress extends Command
     {
         $usuarios = $this->wp('users')->orderBy('ID')->get(['ID', 'user_email', 'display_name', 'user_registered']);
         $importados = 0;
+        $actualizados = 0;
 
         foreach ($usuarios as $u) {
             if (! filter_var($u->user_email, FILTER_VALIDATE_EMAIL)) {
                 continue;
             }
-            if (User::where('email', $u->user_email)->whereNull('wp_user_id')->exists()) {
-                continue; // ya existe un usuario local con ese correo
+            $nombre = $u->display_name ?: Str::before($u->user_email, '@');
+            $existente = User::where('wp_user_id', $u->ID)->first();
+
+            if ($existente) {
+                // Ya importado: se actualizan nombre y correo, NUNCA la
+                // contraseña ni el rol (el cliente puede haberla cambiado
+                // en Laravel, o haber sido nombrado DJ/administrador).
+                $cambios = ['name' => $nombre];
+                if ($existente->email !== $u->user_email && ! User::where('email', $u->user_email)->exists()) {
+                    $cambios['email'] = $u->user_email;
+                }
+                $existente->update($cambios);
+                $actualizados++;
+                continue;
+            }
+            if (User::where('email', $u->user_email)->exists()) {
+                continue; // ya existe un usuario de Laravel con ese correo
             }
 
-            User::updateOrCreate(
-                ['wp_user_id' => $u->ID],
-                [
-                    'name'       => $u->display_name ?: Str::before($u->user_email, '@'),
-                    'email'      => $u->user_email,
-                    // WordPress usa otro formato de hash: cada usuario deberá
-                    // restablecer su contraseña con "Olvidé mi contraseña".
-                    'password'   => Hash::make(Str::random(40)),
-                    'created_at' => $u->user_registered,
-                ]
-            );
+            User::create([
+                'wp_user_id' => $u->ID,
+                'name'       => $nombre,
+                'email'      => $u->user_email,
+                // WordPress usa otro formato de hash: cada usuario deberá
+                // restablecer su contraseña con "Olvidé mi contraseña".
+                'password'   => Hash::make(Str::random(40)),
+                'created_at' => $u->user_registered,
+            ]);
             $importados++;
         }
 
-        $this->info("Usuarios importados: {$importados} (deberán restablecer su contraseña)");
+        $this->info("Clientes: {$importados} nuevos (deberán restablecer su contraseña), {$actualizados} actualizados");
     }
 
     /* -----------------------------------------------------------------
@@ -270,6 +298,7 @@ class ImportWordPress extends Command
     private function importarPedidos(): void
     {
         $importados = 0;
+        $procesados = 0;
 
         if (Schema::connection('wordpress')->hasTable($this->prefix . 'wc_orders')) {
             // WooCommerce moderno (HPOS): datos del cliente y método de
@@ -285,6 +314,7 @@ class ImportWordPress extends Command
                     ->where('address_type', 'billing')
                     ->first(['first_name', 'last_name']);
 
+                $procesados++;
                 $importados += $this->guardarPedido([
                     'wp_id'          => (int) $p->id,
                     'status'         => (string) $p->status,
@@ -307,6 +337,7 @@ class ImportWordPress extends Command
 
             foreach ($pedidos as $p) {
                 $meta = $this->metaDePost($p->ID);
+                $procesados++;
                 $importados += $this->guardarPedido([
                     'wp_id'          => (int) $p->ID,
                     'status'         => (string) $p->post_status,
@@ -322,9 +353,10 @@ class ImportWordPress extends Command
             }
         }
 
-        $this->info("Pedidos importados: {$importados}");
+        $this->info("Pedidos: {$importados} nuevos, " . ($procesados - $importados) . ' actualizados');
     }
 
+    /** Guarda o actualiza un pedido. Devuelve 1 si es nuevo, 0 si ya existía. */
     private function guardarPedido(array $d): int
     {
         // Vincular al usuario: por su id de WordPress, o por el correo
@@ -378,7 +410,7 @@ class ImportWordPress extends Command
             );
         }
 
-        return 1;
+        return $order->wasRecentlyCreated ? 1 : 0;
     }
 
     /* -----------------------------------------------------------------
