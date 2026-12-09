@@ -53,21 +53,22 @@
             </div>
         </div>
 
-        <label><i class="fas fa-upload" style="color:#1db954;"></i> Subir preview (MP3 — lo que se escucha gratis)</label>
-        <input type="file" name="preview_file" accept=".mp3,.wav,.ogg,.m4a" style="padding:8px;">
-        @if ($track->preview_url)
-            <p style="color:#1db954;font-size:12px;margin:4px 0 0;">✓ Ya tiene preview. Subir uno nuevo lo reemplaza.</p>
-        @endif
-        <label style="color:#777;font-size:12px;">…o pegar la URL del preview</label>
-        <input type="url" name="preview_url" value="{{ old('preview_url', $track->preview_url) }}" placeholder="https://.../preview.mp3">
+        <label style="margin-top:22px;"><i class="fas fa-file-audio" style="color:#1db954;"></i> Archivo completo (lo que se descarga al comprar)</label>
+        <div class="mx-campo">
+            <input type="url" name="file_url" id="file_url" data-titulo="Archivo completo — elige la carpeta" value="{{ old('file_url', $track->file_url) }}" placeholder="https://prodeejayremix.com/music/...">
+            <button type="button" class="mx-abrir" data-explorador="file_url"><i class="fas fa-folder-open"></i> Elegir o subir en carpetas</button>
+        </div>
+        <p data-elegido-para="file_url" style="display:none;color:#1db954;font-size:12px;margin:6px 0 0;"></p>
+        <p style="color:#777;font-size:12px;margin:6px 0 0;">Navega por las carpetas de /music, crea las que necesites y sube el archivo ahí (MP3, WAV, ZIP, MP4…, sin límite de tamaño).</p>
 
-        <label style="margin-top:22px;"><i class="fas fa-upload" style="color:#1db954;"></i> Subir archivo completo (MP3/ZIP/MP4 — lo que se descarga al comprar)</label>
-        <input type="file" name="archivo" accept=".mp3,.wav,.ogg,.m4a,.zip,.mp4" style="padding:8px;">
-        @if ($track->file_url)
-            <p style="color:#1db954;font-size:12px;margin:4px 0 0;">✓ Ya tiene archivo completo. Subir uno nuevo lo reemplaza.</p>
-        @endif
-        <label style="color:#777;font-size:12px;">…o pegar la URL del archivo</label>
-        <input type="url" name="file_url" value="{{ old('file_url', $track->file_url) }}" placeholder="https://.../track-completo.mp3">
+        <label style="margin-top:22px;"><i class="fas fa-headphones" style="color:#1db954;"></i> Preview (lo que se escucha gratis)</label>
+        <div class="mx-campo">
+            <input type="url" name="preview_url" id="preview_url" data-titulo="Preview — elige la carpeta" value="{{ old('preview_url', $track->preview_url) }}" placeholder="https://.../preview.mp3">
+            <button type="button" class="mx-abrir" data-explorador="preview_url"><i class="fas fa-folder-open"></i> Elegir o subir en carpetas</button>
+        </div>
+        <p data-elegido-para="preview_url" style="display:none;color:#1db954;font-size:12px;margin:6px 0 0;"></p>
+        <label style="color:#777;font-size:12px;">…o subir un preview corto directamente (MP3, máx. 50 MB)</label>
+        <input type="file" name="preview_file" accept=".mp3,.wav,.ogg,.m4a" style="padding:8px;">
 
         <label>Fecha de lanzamiento</label>
         <input type="date" name="released_at" value="{{ old('released_at', $track->released_at?->format('Y-m-d')) }}">
@@ -80,4 +81,6 @@
         <button class="btn" type="submit">{{ $track->exists ? 'Guardar cambios' : 'Crear track' }}</button>
     </form>
 </div>
+
+@include('admin.tracks._explorador')
 @endsection

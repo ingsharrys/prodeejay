@@ -152,6 +152,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/reportes/dj/{dj:id}', [ReportController::class, 'dj'])->name('admin.reports.dj');
     Route::get('/reportes/dj/{dj:id}/excel', [ReportController::class, 'djExcel'])->name('admin.reports.dj.excel');
 
+    // Explorador de la carpeta /music (formulario de tracks).
+    Route::get('/musica/carpetas', [\App\Http\Controllers\Admin\MusicaArchivosController::class, 'listar'])->name('admin.musica.listar');
+    Route::post('/musica/carpetas', [\App\Http\Controllers\Admin\MusicaArchivosController::class, 'crearCarpeta'])->name('admin.musica.carpeta');
+    Route::post('/musica/subir', [\App\Http\Controllers\Admin\MusicaArchivosController::class, 'subir'])->name('admin.musica.subir');
+
     Route::get('/tracks', [\App\Http\Controllers\Admin\TrackAdminController::class, 'index'])->name('admin.tracks');
     Route::get('/tracks/nuevo', [\App\Http\Controllers\Admin\TrackAdminController::class, 'create'])->name('admin.tracks.create');
     Route::post('/tracks', [\App\Http\Controllers\Admin\TrackAdminController::class, 'store'])->name('admin.tracks.store');
