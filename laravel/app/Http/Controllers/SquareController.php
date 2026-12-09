@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  * Pagos con tarjeta vía Square Checkout (páginas de pago alojadas por
  * Square, sin manejar datos de tarjeta en el sitio).
  *
- * Configuración en .env:
+ * Credenciales: Administración → Pagos (o, si allí no hay nada, el .env):
  *   SQUARE_ACCESS_TOKEN=...
  *   SQUARE_LOCATION_ID=...
  *   SQUARE_MODE=sandbox   (o live)
