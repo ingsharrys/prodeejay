@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Listeners\StripeEventListener;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Cashier\Events\WebhookReceived;
 
@@ -23,5 +24,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(WebhookReceived::class, StripeEventListener::class);
+
+        // Si el sitio es https (APP_URL), todos los enlaces y recursos salen en
+        // https aunque el proxy (Cloudflare en modo Flexible) llegue por http.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 }
