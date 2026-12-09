@@ -58,6 +58,7 @@ rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
 
 if ! grep -q '^APP_KEY=base64:' .env; then
     echo "→ Generando APP_KEY…"
+    grep -q '^APP_KEY=' .env || printf '\nAPP_KEY=\n' >> .env
     "$PHP" artisan key:generate --force
 fi
 
