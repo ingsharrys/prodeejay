@@ -112,6 +112,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     Route::get('/impuestos', [\App\Http\Controllers\Admin\TaxAdminController::class, 'index'])->name('admin.taxes');
     Route::put('/impuestos', [\App\Http\Controllers\Admin\TaxAdminController::class, 'update'])->name('admin.taxes.update');
+    Route::get('/pagos', [\App\Http\Controllers\Admin\PaymentAdminController::class, 'index'])->name('admin.payments');
+    Route::put('/pagos', [\App\Http\Controllers\Admin\PaymentAdminController::class, 'update'])->name('admin.payments.update');
 
     Route::get('/paginas', [\App\Http\Controllers\Admin\PageAdminController::class, 'index'])->name('admin.pages');
     Route::get('/paginas/nueva', [\App\Http\Controllers\Admin\PageAdminController::class, 'create'])->name('admin.pages.create');

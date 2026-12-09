@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Listeners\StripeEventListener;
+use App\Support\Pasarelas;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(WebhookReceived::class, StripeEventListener::class);
+
+        // Credenciales de Square/PayPal guardadas en Administración → Pagos.
+        Pasarelas::aplicar();
 
         // Si el sitio es https (APP_URL), todos los enlaces y recursos salen en
         // https aunque el proxy (Cloudflare en modo Flexible) llegue por http.

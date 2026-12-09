@@ -41,6 +41,7 @@
         <a class="{{ request()->routeIs('admin.subs*') ? 'on' : '' }}" href="{{ route('admin.subs') }}"><i class="fas fa-id-card"></i> Suscripciones</a>
         <a class="{{ request()->routeIs('admin.playlists*') ? 'on' : '' }}" href="{{ route('admin.playlists') }}"><i class="fas fa-list-ul"></i> Playlists</a>
         <a class="{{ request()->routeIs('admin.genres*') ? 'on' : '' }}" href="{{ route('admin.genres') }}"><i class="fas fa-tags"></i> Géneros</a>
+        <a class="{{ request()->routeIs('admin.payments*') ? 'on' : '' }}" href="{{ route('admin.payments') }}"><i class="fas fa-credit-card"></i> Pagos</a>
         <a class="{{ request()->routeIs('admin.taxes*') ? 'on' : '' }}" href="{{ route('admin.taxes') }}"><i class="fas fa-percent"></i> Impuestos</a>
         <div class="sep"></div>
         <a class="{{ request()->routeIs('admin.pages*') ? 'on' : '' }}" href="{{ route('admin.pages') }}"><i class="fas fa-file-lines"></i> Páginas</a>
