@@ -74,14 +74,6 @@ DB_DATABASE=u936058592_laravel
 DB_USERNAME=(usuario de la base nueva)
 DB_PASSWORD=(su contraseña)
 
-# Base de WordPress: los datos salen de  cd ~/public_html && wp config get DB_NAME
-# (igual con DB_USER, DB_PASSWORD y DB_HOST)
-WP_DB_HOST=127.0.0.1
-WP_DB_DATABASE=
-WP_DB_USERNAME=
-WP_DB_PASSWORD=
-WP_DB_PREFIX=3yWObt_
-
 MAIL_MAILER=smtp
 MAIL_SCHEME=smtps
 MAIL_HOST=smtp.hostinger.com
@@ -90,6 +82,9 @@ MAIL_USERNAME=no-reply@prodeejayremix.com
 MAIL_PASSWORD=(contraseña del buzón)
 MAIL_FROM_ADDRESS=no-reply@prodeejayremix.com
 ```
+
+Los datos de la base de WordPress (`WP_DB_*`) no se escriben a mano: los copia
+`php artisan wp:configurar` desde `wp-config.php` (paso 4), sin mostrar la contraseña.
 
 Los pagos (`PAYPAL_*`, `SQUARE_*`) y el login con Google (`GOOGLE_*`) se llenan
 cuando tengas las credenciales; la tienda funciona sin ellos.
@@ -104,11 +99,12 @@ El script busca un PHP 8.2+, revisa las extensiones, instala dependencias,
 genera `APP_KEY`, migra la base y prepara las cachés. Al terminar:
 
 ```bash
-PHP=/opt/alt/php83/usr/bin/php
+PHP=php                          # o el PHP que indique desplegar.sh
 cd ~/domains/prodeejayremix.com/public_html/nuevo/app/laravel
 $PHP artisan db:seed --force     # planes y datos base (no pisa precios existentes)
 $PHP artisan cms:instalar        # páginas y menú por defecto
-$PHP artisan admin:crear tu@correo.com   # la contraseña se pide oculta
+$PHP artisan admin:crear tu@correo.com   # en Hostinger la contraseña se ve al escribir: no compartas la salida
+$PHP artisan wp:configurar       # copia WP_DB_* desde wp-config.php y prueba la conexión
 $PHP artisan wp:import           # canciones, clientes y pedidos de WordPress
 ```
 

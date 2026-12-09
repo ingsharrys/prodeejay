@@ -32,7 +32,13 @@ class CrearAdmin extends Command
         }
 
         // La contraseña se pide oculta para que no quede en el historial de la terminal.
-        $clave = (string) $this->secret('Nueva contraseña (mínimo 10 caracteres, no se ve al escribir)');
+        // Ocultarla requiere proc_open; en Hostinger está deshabilitado y se ve al escribir.
+        $oculta = function_exists('proc_open');
+        if (! $oculta) {
+            $this->warn('Este servidor no permite ocultar lo que escribes: la contraseña se verá en pantalla.');
+            $this->warn('No copies ni compartas esta salida de la terminal.');
+        }
+        $clave = (string) $this->secret('Nueva contraseña (mínimo 10 caracteres'.($oculta ? ', no se ve al escribir)' : ')'));
         if (mb_strlen($clave) < 10) {
             $this->error('La contraseña debe tener al menos 10 caracteres.');
 
