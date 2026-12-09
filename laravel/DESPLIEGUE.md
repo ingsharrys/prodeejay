@@ -23,109 +23,121 @@ WordPress/WooCommerce con una arquitectura limpia y escalable:
 | `lang/es`, `lang/en` | Textos en ambos idiomas |
 | `resources/views/` | Vistas Blade (diseño oscuro estilo Spotify) |
 
-## Despliegue en Hostinger (subdominio de pruebas)
+## Despliegue en Hostinger (`nuevo.prodeejayremix.com`)
 
-La estrategia es de convivencia: WordPress sigue vendiendo en
-`prodeejayremix.com` mientras pruebas Laravel en un subdominio.
+WordPress sigue vendiendo en `prodeejayremix.com` mientras la plataforma nueva
+corre en el subdominio, en la misma cuenta de Hostinger. Laravel lee la base de
+WordPress para traerse canciones, clientes y pedidos con `wp:import`.
 
-### 1. Crear el subdominio y la base de datos
+> En Hostinger el `php` de la terminal (8.1) es más viejo que el del sitio.
+> Para Laravel usa siempre `/opt/alt/php83/usr/bin/php` (abajo: `$PHP`).
 
-En hPanel:
-- **Dominios → Subdominios**: crear `app.prodeejayremix.com`.
-- **Bases de datos → MySQL**: crear una base nueva (ej. `u936058592_laravel`)
-  con su usuario y contraseña. Anótalos.
+### 1. hPanel
 
-### 2. Instalar la aplicación por SSH
+- **Dominios → Subdominios**: crear `nuevo` (carpeta la que proponga, normalmente
+  `public_html/nuevo`).
+- **Bases de datos → Administración**: crear una base nueva con su usuario
+  (ej. `u936058592_laravel`). Anota nombre, usuario y contraseña.
+- **Correos**: crear el buzón `no-reply@prodeejayremix.com` (para "olvidé mi
+  contraseña").
+- **Avanzado → Configuración de PHP → Extensiones**: que estén activas
+  `bcmath`, `pdo_mysql`, `mbstring`, `zip`, `fileinfo`.
+
+### 2. Descargar el código (solo la carpeta `laravel/`)
 
 ```bash
-cd ~/domains/app.prodeejayremix.com
-git clone https://github.com/ingsharrys/prodeejay.git codigo
-cd codigo/laravel
-composer install --no-dev --optimize-autoloader
-cp .env.example .env
-php artisan key:generate
+cd ~
+git clone --filter=blob:none --sparse https://github.com/ingsharrys/prodeejay.git app-prodeejay
+cd app-prodeejay && git sparse-checkout set laravel
+cd laravel && cp .env.example .env && nano .env
 ```
 
-Editar `.env` (con `nano .env`):
+### 3. `.env` de producción
 
 ```
-APP_URL=https://app.prodeejayremix.com
+APP_NAME="Prodeejay Remix"
 APP_ENV=production
 APP_DEBUG=false
+APP_URL=https://nuevo.prodeejayremix.com
 
 DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
 DB_DATABASE=u936058592_laravel
-DB_USERNAME=(el usuario de la BD nueva)
+DB_USERNAME=(usuario de la base nueva)
 DB_PASSWORD=(su contraseña)
 
-# BD de WordPress (para importar los datos; están en hPanel → Bases de datos)
-WP_DB_DATABASE=(la BD de WordPress)
-WP_DB_USERNAME=(usuario de la BD de WordPress)
-WP_DB_PASSWORD=(su contraseña)
-WP_DB_PREFIX=wp_
+# Base de WordPress: los datos salen de  cd ~/public_html && wp config get DB_NAME
+# (igual con DB_USER, DB_PASSWORD y DB_HOST)
+WP_DB_HOST=127.0.0.1
+WP_DB_DATABASE=
+WP_DB_USERNAME=
+WP_DB_PASSWORD=
+WP_DB_PREFIX=3yWObt_
 
-# Correo (para "olvidé mi contraseña"): hPanel → Correos
 MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
 MAIL_HOST=smtp.hostinger.com
 MAIL_PORT=465
 MAIL_USERNAME=no-reply@prodeejayremix.com
 MAIL_PASSWORD=(contraseña del buzón)
-MAIL_ENCRYPTION=ssl
 MAIL_FROM_ADDRESS=no-reply@prodeejayremix.com
-
-ADMIN_EMAIL=dario.charry.ramos@gmail.com
-ADMIN_PASSWORD=(elige una contraseña fuerte)
 ```
 
-Luego:
+Los pagos (`PAYPAL_*`, `SQUARE_*`) y el login con Google (`GOOGLE_*`) se llenan
+cuando tengas las credenciales; la tienda funciona sin ellos.
+
+### 4. Instalar
 
 ```bash
-php artisan migrate --seed --force
-php artisan wp:import        # migra todos los datos de WordPress
+bash ~/app-prodeejay/laravel/desplegar.sh
 ```
 
-### 3. Apuntar el subdominio a Laravel
-
-El subdominio debe servir la carpeta `laravel/public` (nunca la raíz del
-proyecto, para no exponer el `.env`):
+El script busca un PHP 8.2+, revisa las extensiones, instala dependencias,
+genera `APP_KEY`, migra la base y prepara las cachés. Al terminar:
 
 ```bash
-cd ~/domains/app.prodeejayremix.com
-rm -rf public_html
-ln -s codigo/laravel/public public_html
+PHP=/opt/alt/php83/usr/bin/php
+cd ~/app-prodeejay/laravel
+$PHP artisan db:seed --force     # planes y datos base (no pisa precios existentes)
+$PHP artisan cms:instalar        # páginas y menú por defecto
+$PHP artisan admin:crear tu@correo.com   # la contraseña se pide oculta
+$PHP artisan wp:import           # canciones, clientes y pedidos de WordPress
 ```
 
-Si Hostinger no permite el symlink, alternativa: copiar el contenido de
-`laravel/public` a `public_html` y editar su `index.php` para que las dos
-rutas `require` apunten a `../codigo/laravel/vendor/autoload.php` y
-`../codigo/laravel/bootstrap/app.php`.
+### 5. Apuntar el subdominio a `laravel/public`
 
-### 4. Configurar Stripe
-
-1. Crear cuenta en https://stripe.com y copiar las claves (Developers →
-   API keys) a `STRIPE_KEY` y `STRIPE_SECRET` del `.env`.
-2. Crear los productos de suscripción (Products → Add product): "Basico"
-   y "Premium" con precio mensual recurrente. Copiar el ID del precio
-   (`price_...`) de cada uno y guardarlo en la tabla `plans`:
-   ```bash
-   php artisan tinker
-   >>> App\Models\Plan::where('slug','basico')->update(['stripe_price_id' => 'price_xxx', 'price' => 19.99]);
-   >>> App\Models\Plan::where('slug','premium')->update(['stripe_price_id' => 'price_yyy', 'price' => 29.99]);
-   ```
-3. Crear el webhook (Developers → Webhooks): URL
-   `https://app.prodeejayremix.com/stripe/webhook`, eventos
-   `checkout.session.completed`, `customer.subscription.*`,
-   `invoice.*`. Copiar el signing secret a `STRIPE_WEBHOOK_SECRET`.
-
-### 5. Actualizaciones futuras
+Nunca a la raíz del proyecto (expondría el `.env`):
 
 ```bash
-cd ~/domains/app.prodeejayremix.com/codigo
-git pull origin main
-cd laravel
-composer install --no-dev --optimize-autoloader
-php artisan migrate --force
-php artisan config:cache && php artisan route:cache && php artisan view:cache
+cd ~/public_html
+mv nuevo nuevo.original-hostinger          # se guarda, no se borra
+ln -s ~/app-prodeejay/laravel/public nuevo
+echo "nuevo" >> .gitignore                 # public_html es un repo git
+echo "nuevo.original-hostinger" >> .gitignore
+```
+
+Luego **hPanel → Seguridad → SSL**: activar el certificado de
+`nuevo.prodeejayremix.com`.
+
+### 6. Actualizaciones futuras
+
+```bash
+cd ~/app-prodeejay && git pull origin main
+bash laravel/desplegar.sh
+/opt/alt/php83/usr/bin/php laravel/artisan wp:import   # resincronizar con WordPress
+```
+
+`wp:import` se puede repetir cuantas veces quieras: crea lo nuevo y actualiza
+lo existente sin tocar contraseñas, roles ni lo que editaste en Laravel.
+
+### Traer datos de otro servidor
+
+Si ya tenías la plataforma en otro servidor, después de importar su base y
+copiar su carpeta `public/media`, cambia las URLs guardadas:
+
+```bash
+$PHP artisan urls:reemplazar http://servidor-anterior/ruta https://nuevo.prodeejayremix.com            # simula
+$PHP artisan urls:reemplazar http://servidor-anterior/ruta https://nuevo.prodeejayremix.com --aplicar  # aplica
 ```
 
 ## Cambio definitivo de dominio (cuando todo esté probado)
@@ -143,4 +155,4 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
   tracks guardan su URL (`file_url`), importada desde los atributos de
   WooCommerce.
 - Requiere PHP 8.2+ con la extensión `bcmath` (en Hostinger: hPanel →
-  Avanzado → Configuración PHP → extensiones).
+  Avanzado → Configuración PHP → extensiones). `desplegar.sh` lo verifica.

@@ -45,15 +45,16 @@ class ImportWordPress extends Command
 
     public function handle(): int
     {
-        $this->prefix = env('WP_DB_PREFIX', 'wp_');
+        $wp = config('services.wordpress');
+        $this->prefix = (string) $wp['prefix'];
 
         config(['database.connections.wordpress' => [
             'driver'    => 'mysql',
-            'host'      => env('WP_DB_HOST', '127.0.0.1'),
-            'port'      => env('WP_DB_PORT', '3306'),
-            'database'  => env('WP_DB_DATABASE'),
-            'username'  => env('WP_DB_USERNAME'),
-            'password'  => env('WP_DB_PASSWORD'),
+            'host'      => $wp['host'],
+            'port'      => $wp['port'],
+            'database'  => $wp['database'],
+            'username'  => $wp['username'],
+            'password'  => $wp['password'],
             'charset'   => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',
         ]]);
@@ -236,7 +237,7 @@ class ImportWordPress extends Command
                 if ($thumbId) {
                     $url = $this->metaDePost((int) $thumbId)['_wp_attached_file'] ?? null;
                     if ($url) {
-                        $dj->update(['image_url' => rtrim(env('WP_UPLOADS_URL', 'https://prodeejayremix.com/wp-content/uploads'), '/') . '/' . $url]);
+                        $dj->update(['image_url' => rtrim((string) config('services.wordpress.uploads_url'), '/') . '/' . $url]);
                     }
                 }
             }

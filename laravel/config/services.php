@@ -42,6 +42,17 @@ return [
         'android_client_id' => env('GOOGLE_ANDROID_CLIENT_ID'),
     ],
 
+    // Base de datos de WordPress de la que lee `php artisan wp:import`.
+    'wordpress' => [
+        'host'        => env('WP_DB_HOST', '127.0.0.1'),
+        'port'        => env('WP_DB_PORT', '3306'),
+        'database'    => env('WP_DB_DATABASE'),
+        'username'    => env('WP_DB_USERNAME'),
+        'password'    => env('WP_DB_PASSWORD'),
+        'prefix'      => env('WP_DB_PREFIX', 'wp_'),
+        'uploads_url' => env('WP_UPLOADS_URL', 'https://prodeejayremix.com/wp-content/uploads'),
+    ],
+
     // Porcentajes del reporte de liquidación por DJ.
     'reporte' => [
         'impuesto_pct' => env('REPORTE_IMPUESTO_PCT', 0.3),   // % sobre el neto
