@@ -42,11 +42,19 @@ if [ -z "$COMPOSER" ]; then
     exit 1
 fi
 echo "→ Instalando dependencias…"
+# --no-scripts: en Hostinger proc_open está deshabilitado y los scripts de
+# composer lo necesitan; el paso equivalente se ejecuta justo después.
 if head -c 200 "$COMPOSER" 2>/dev/null | grep -q 'php'; then
-    "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction
+    "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-scripts
 else
-    composer install --no-dev --optimize-autoloader --no-interaction
+    composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
 fi
+if [ ! -f vendor/autoload.php ]; then
+    echo "composer no dejó instaladas las dependencias (falta vendor/autoload.php)." >&2
+    exit 1
+fi
+rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
+"$PHP" artisan package:discover --ansi
 
 if ! grep -q '^APP_KEY=base64:' .env; then
     echo "→ Generando APP_KEY…"
