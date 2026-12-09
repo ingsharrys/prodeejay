@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Detrás de Cloudflare / CDN de Hostinger: confiar en X-Forwarded-*
+        // para saber que la visita llegó por https y la IP real del cliente.
+        $middleware->trustProxies(at: '*');
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
         ]);
