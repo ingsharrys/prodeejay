@@ -43,12 +43,20 @@ WordPress para traerse canciones, clientes y pedidos con `wp:import`.
 - **Avanzado → Configuración de PHP → Extensiones**: que estén activas
   `bcmath`, `pdo_mysql`, `mbstring`, `zip`, `fileinfo`.
 
-### 2. Descargar el código (solo la carpeta `laravel/`)
+### 2. Descargar el código dentro de la carpeta del subdominio
+
+WordPress está en `~/domains/prodeejayremix.com/public_html` y el subdominio en
+su subcarpeta `nuevo/`. El código va en `nuevo/app` (solo la carpeta `laravel/`
+del repositorio) y un `.htaccess` publica únicamente `app/laravel/public`; el
+`.env`, el código y `.git` quedan inaccesibles desde la web.
 
 ```bash
-cd ~
-git clone --filter=blob:none --sparse https://github.com/ingsharrys/prodeejay.git app-prodeejay
-cd app-prodeejay && git sparse-checkout set laravel
+cd ~/domains/prodeejayremix.com/public_html/nuevo
+mkdir -p ~/respaldo-nuevo && (shopt -s dotglob; mv ./* ~/respaldo-nuevo/ 2>/dev/null; true)
+git clone --filter=blob:none --no-checkout https://github.com/ingsharrys/prodeejay.git app
+cd app && git sparse-checkout set --no-cone '/laravel/' && git checkout main
+cp laravel/deploy/htaccess-subdominio ../.htaccess
+echo "nuevo/" >> ~/domains/prodeejayremix.com/public_html/.gitignore
 cd laravel && cp .env.example .env && nano .env
 ```
 
@@ -89,7 +97,7 @@ cuando tengas las credenciales; la tienda funciona sin ellos.
 ### 4. Instalar
 
 ```bash
-bash ~/app-prodeejay/laravel/desplegar.sh
+bash ~/domains/prodeejayremix.com/public_html/nuevo/app/laravel/desplegar.sh
 ```
 
 El script busca un PHP 8.2+, revisa las extensiones, instala dependencias,
@@ -97,32 +105,21 @@ genera `APP_KEY`, migra la base y prepara las cachés. Al terminar:
 
 ```bash
 PHP=/opt/alt/php83/usr/bin/php
-cd ~/app-prodeejay/laravel
+cd ~/domains/prodeejayremix.com/public_html/nuevo/app/laravel
 $PHP artisan db:seed --force     # planes y datos base (no pisa precios existentes)
 $PHP artisan cms:instalar        # páginas y menú por defecto
 $PHP artisan admin:crear tu@correo.com   # la contraseña se pide oculta
 $PHP artisan wp:import           # canciones, clientes y pedidos de WordPress
 ```
 
-### 5. Apuntar el subdominio a `laravel/public`
+### 5. SSL
 
-Nunca a la raíz del proyecto (expondría el `.env`):
-
-```bash
-cd ~/public_html
-mv nuevo nuevo.original-hostinger          # se guarda, no se borra
-ln -s ~/app-prodeejay/laravel/public nuevo
-echo "nuevo" >> .gitignore                 # public_html es un repo git
-echo "nuevo.original-hostinger" >> .gitignore
-```
-
-Luego **hPanel → Seguridad → SSL**: activar el certificado de
-`nuevo.prodeejayremix.com`.
+**hPanel → Seguridad → SSL**: activar el certificado de `nuevo.prodeejayremix.com`.
 
 ### 6. Actualizaciones futuras
 
 ```bash
-cd ~/app-prodeejay && git pull origin main
+cd ~/domains/prodeejayremix.com/public_html/nuevo/app && git pull origin main
 bash laravel/desplegar.sh
 /opt/alt/php83/usr/bin/php laravel/artisan wp:import   # resincronizar con WordPress
 ```
