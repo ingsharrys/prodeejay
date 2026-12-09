@@ -11,15 +11,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Planes (los mismos del sitio original). El stripe_price_id se
-        // completa después de crear los precios en el panel de Stripe.
-        Plan::updateOrCreate(['slug' => 'basico'], [
+        // Planes (los mismos del sitio original), solo si no existen: volver
+        // a ejecutar el seeder no debe pisar los precios puestos en el admin.
+        Plan::firstOrCreate(['slug' => 'basico'], [
             'name'                => 'Basico',
             'price'               => 0,
             'downloads_per_month' => 100,
             'active'              => true,
         ]);
-        Plan::updateOrCreate(['slug' => 'premium'], [
+        Plan::firstOrCreate(['slug' => 'premium'], [
             'name'                => 'Premium',
             'price'               => 0,
             'downloads_per_month' => 200,
