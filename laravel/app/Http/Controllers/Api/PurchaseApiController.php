@@ -172,13 +172,16 @@ class PurchaseApiController extends Controller
             if (! $plan) {
                 return response()->json(['message' => 'Necesitas comprar la canción o tener una suscripción activa.'], 403);
             }
-            if ($user->downloadsRemaining() <= 0) {
-                return response()->json(['message' => 'Alcanzaste el límite de descargas de tu plan este mes.'], 403);
+            // Si ya la agregó antes con su plan, volver a bajarla no gasta otra descarga.
+            if (! $user->downloads()->where('track_id', $track->id)->exists()) {
+                if ($user->downloadsRemaining() <= 0) {
+                    return response()->json(['message' => 'Alcanzaste el límite de descargas de tu plan este mes.'], 403);
+                }
+                $user->downloads()->create(['track_id' => $track->id]);
             }
-            $user->downloads()->create(['track_id' => $track->id]);
         }
 
-        return response()->json(['url' => $track->file_url]);
+        return response()->json(['url' => \App\Support\TrackApi::https($track->file_url)]);
     }
 
     private function urlDePago(string $metodo, Order $order): ?string

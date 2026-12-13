@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountApiController;
 use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\CatalogApiController;
+use App\Http\Controllers\Api\LibraryApiController;
 use App\Http\Controllers\Api\PurchaseApiController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,4 +34,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/suscribirme', [PurchaseApiController::class, 'suscribirme']);
     Route::get('/pedidos/{order}', [PurchaseApiController::class, 'pedido']);
     Route::get('/descargar/{track:id}', [PurchaseApiController::class, 'descargar']);
+    Route::get('/mi-musica', [LibraryApiController::class, 'index']);
+    Route::get('/escuchar/{track:id}', [LibraryApiController::class, 'escuchar']);
 });

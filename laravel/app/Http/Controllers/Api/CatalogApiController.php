@@ -9,8 +9,8 @@ use App\Models\Genre;
 use App\Models\Plan;
 use App\Models\Setting;
 use App\Models\Track;
+use App\Support\TrackApi;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 /** Catálogo público para la app móvil: música, DJs, géneros y planes. */
 class CatalogApiController extends Controller
@@ -98,35 +98,14 @@ class CatalogApiController extends Controller
         ]);
     }
 
-    /** IDs de tracks ya comprados por el usuario autenticado (si hay token). */
+    /** Tracks que el usuario autenticado ya tiene (si hay token). */
     private function compradas(Request $request)
     {
-        $user = $request->user('sanctum');
-        if (! $user) {
-            return collect();
-        }
-
-        return $user->orders()->where('status', 'paid')
-            ->join('order_items', 'order_items.order_id', '=', 'orders.id')
-            ->pluck('order_items.track_id')->filter()->flip();
+        return TrackApi::biblioteca($request->user('sanctum'));
     }
 
     private function trackJson(Track $t, $compradas): array
     {
-        $esVideo = 'video' === $t->type || Str::endsWith(Str::lower((string) $t->preview_url), '.mp4');
-
-        return [
-            'id'       => $t->id,
-            'titulo'   => $t->title,
-            'artista'  => $t->artist ?: $t->dj?->name,
-            'dj'       => $t->dj ? ['id' => $t->dj->id, 'nombre' => $t->dj->name] : null,
-            'genero'   => $t->genre?->name,
-            'bpm'      => $t->bpm,
-            'tipo'     => $t->type,
-            'precio'   => (float) $t->price,
-            'preview'  => $t->preview_url ?: null,
-            'es_video' => $esVideo,
-            'comprado' => $compradas->has($t->id),
-        ];
+        return TrackApi::json($t, $compradas);
     }
 }
