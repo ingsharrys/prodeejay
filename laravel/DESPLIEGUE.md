@@ -174,5 +174,15 @@ bash ~/cambiar-dominios.sh --verificar  # repite las comprobaciones
 bash ~/cambiar-dominios.sh --deshacer   # vuelve todo como estaba
 ```
 
+Si los archivos ya se movieron a mano (Laravel en `public_html/app`, WordPress en otra
+carpeta como `vieja/`), `--completar` detecta las carpetas y termina el cambio: devuelve
+`music` a su lugar, renombra la carpeta de WordPress a `nuevo/`, mueve su `.git`, crea su
+`.htaccess` si falta, escribe el `.htaccess` principal y ajusta las URLs.
+
+```bash
+bash ~/cambiar-dominios.sh --completar            # muestra el plan
+bash ~/cambiar-dominios.sh --completar --aplicar  # lo hace
+```
+
 Después del cambio, las actualizaciones se hacen en `public_html/plataforma`:
 `cd ~/domains/prodeejayremix.com/public_html/plataforma && git pull origin main && bash laravel/desplegar.sh`.
