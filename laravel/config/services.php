@@ -65,6 +65,15 @@ return [
         'mode' => env('SQUARE_MODE', 'sandbox'),
     ],
 
+    // Compras dentro de la app (Apple In-App Purchase / Google Play Billing) vía RevenueCat.
+    'revenuecat' => [
+        'secret' => env('REVENUECAT_SECRET_KEY'),       // sk_... (solo servidor)
+        'webhook' => env('REVENUECAT_WEBHOOK_SECRET'),  // valor del encabezado Authorization del webhook
+        'ios' => env('REVENUECAT_IOS_KEY'),             // appl_... (pública, va a la app)
+        'android' => env('REVENUECAT_ANDROID_KEY'),     // goog_... (pública, va a la app)
+        'api' => env('REVENUECAT_API_URL', 'https://api.revenuecat.com/v1'),
+    ],
+
     'paypal' => [
         'client_id' => env('PAYPAL_CLIENT_ID'),
         'secret' => env('PAYPAL_SECRET'),

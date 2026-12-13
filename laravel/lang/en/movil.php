@@ -199,4 +199,22 @@ return [
     'api.google_no_configurado' => 'Google sign-in isn\'t set up yet.',
     'api.google_no_valida' => 'We couldn\'t verify your Google account. Please try again.',
     'api.google_cuenta_invalida' => 'This Google account isn\'t valid for this app.',
+
+    // Compras en la app (Apple / Google)
+    'iap.comprando' => 'Processing purchase...',
+    'iap.error' => 'The purchase couldn\'t be completed.',
+    'iap.no_disponible' => 'This song can\'t be purchased in the app.',
+    'iap.restaurar' => 'Restore purchases',
+    'iap.restaurado' => 'Purchases restored.',
+    'iap.plan_activo' => 'Done! Your {nombre} plan is active.',
+    'iap.plan_pendiente' => 'Your payment is being confirmed. Your plan will activate in a few seconds.',
+    'iap.renovacion' => 'Renews automatically every month. Cancel anytime in your Apple or Google account settings.',
+    'iap.terminos' => 'Terms of Use',
+    'iap.privacidad' => 'Privacy Policy',
+    'iap.por_mes' => '{precio} per month',
+    'api.iap_no_configurado' => 'In-app purchases aren\'t set up yet.',
+    'api.iap_sin_producto' => 'This song has no store product for its price.',
+    'api.iap_ya_usada' => 'That purchase was already used.',
+    'api.iap_no_encontrada' => 'We couldn\'t find your purchase in the store. Please try again in a few seconds.',
+    'api.iap_error_tienda' => 'Couldn\'t verify the purchase with the store. Please try again.',
 ];

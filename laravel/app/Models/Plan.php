@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Plan extends Model
 {
-    protected $fillable = ['name', 'slug', 'stripe_price_id', 'price', 'downloads_per_month', 'active'];
+    protected $fillable = ['name', 'slug', 'stripe_price_id', 'store_product_id', 'price', 'downloads_per_month', 'active'];
 
     protected function casts(): array
     {

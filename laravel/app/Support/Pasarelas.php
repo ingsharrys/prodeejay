@@ -24,6 +24,10 @@ class Pasarelas
         'pay_paypal_mode' => ['services.paypal.mode', false],
         'pay_paypal_client_id' => ['services.paypal.client_id', false],
         'pay_paypal_secret' => ['services.paypal.secret', true],
+        'pay_rc_secret' => ['services.revenuecat.secret', true],
+        'pay_rc_webhook' => ['services.revenuecat.webhook', true],
+        'pay_rc_ios' => ['services.revenuecat.ios', false],
+        'pay_rc_android' => ['services.revenuecat.android', false],
     ];
 
     /** Copia a config() lo guardado en el administrador (se llama al arrancar). */
