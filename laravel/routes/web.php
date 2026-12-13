@@ -131,6 +131,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/menu/{item}', [\App\Http\Controllers\Admin\MenuAdminController::class, 'update'])->name('admin.menu.update');
     Route::delete('/menu/{item}', [\App\Http\Controllers\Admin\MenuAdminController::class, 'destroy'])->name('admin.menu.destroy');
 
+    Route::get('/textos', [\App\Http\Controllers\Admin\TextoAdminController::class, 'index'])->name('admin.textos');
+    Route::put('/textos', [\App\Http\Controllers\Admin\TextoAdminController::class, 'update'])->name('admin.textos.update');
+    Route::post('/textos/restaurar', [\App\Http\Controllers\Admin\TextoAdminController::class, 'restaurar'])->name('admin.textos.restaurar');
     Route::get('/sitio', [\App\Http\Controllers\Admin\SiteAdminController::class, 'index'])->name('admin.site');
     Route::put('/sitio', [\App\Http\Controllers\Admin\SiteAdminController::class, 'update'])->name('admin.site.update');
 

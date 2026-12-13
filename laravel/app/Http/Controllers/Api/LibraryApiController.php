@@ -48,10 +48,10 @@ class LibraryApiController extends Controller
     public function escuchar(Request $request, Track $track)
     {
         if (! TrackApi::biblioteca($request->user())->has($track->id)) {
-            return response()->json(['message' => 'Compra esta canción o agrégala con tu suscripción para escucharla completa.'], 403);
+            return response()->json(['message' => __('movil.api.escuchar_requiere')], 403);
         }
         if (! $track->file_url) {
-            return response()->json(['message' => 'Este archivo no está disponible.'], 404);
+            return response()->json(['message' => __('movil.api.archivo_no_disponible')], 404);
         }
 
         return response()->json([

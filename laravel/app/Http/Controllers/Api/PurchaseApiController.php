@@ -24,7 +24,7 @@ class PurchaseApiController extends Controller
     {
         $metodos = CheckoutPageController::metodos();
         if (empty($metodos)) {
-            return response()->json(['message' => 'Los pagos en línea no están configurados todavía.'], 422);
+            return response()->json(['message' => __('movil.api.pagos_no_configurados')], 422);
         }
 
         $data = $request->validate([
@@ -39,7 +39,7 @@ class PurchaseApiController extends Controller
 
         $tracks = Track::active()->whereIn('id', $data['tracks'])->get();
         if ($tracks->isEmpty()) {
-            return response()->json(['message' => 'Las canciones seleccionadas ya no están disponibles.'], 422);
+            return response()->json(['message' => __('movil.api.no_disponibles')], 422);
         }
 
         $subtotal = round($tracks->sum(fn ($t) => (float) $t->price), 2);
@@ -76,7 +76,7 @@ class PurchaseApiController extends Controller
             $order->items()->delete();
             $order->delete();
 
-            return response()->json(['message' => 'No se pudo iniciar el pago. Intenta de nuevo.'], 502);
+            return response()->json(['message' => __('movil.api.pago_no_iniciado')], 502);
         }
 
         return response()->json(['pedido' => $order->id, 'url' => $url]);
@@ -108,7 +108,7 @@ class PurchaseApiController extends Controller
         }
 
         if (empty($metodos) || ! isset($metodos[$data['metodo'] ?? ''])) {
-            return response()->json(['message' => 'Elige un método de pago válido.'], 422);
+            return response()->json(['message' => __('movil.api.metodo_invalido')], 422);
         }
 
         $mesesPlan = (int) $data['meses'];
@@ -138,7 +138,7 @@ class PurchaseApiController extends Controller
         if (! $url) {
             $order->delete();
 
-            return response()->json(['message' => 'No se pudo iniciar el pago. Intenta de nuevo.'], 502);
+            return response()->json(['message' => __('movil.api.pago_no_iniciado')], 502);
         }
 
         return response()->json(['pedido' => $order->id, 'url' => $url]);
@@ -162,7 +162,7 @@ class PurchaseApiController extends Controller
         $user = $request->user();
 
         if (! $track->file_url) {
-            return response()->json(['message' => 'Este archivo no está disponible.'], 404);
+            return response()->json(['message' => __('movil.api.archivo_no_disponible')], 404);
         }
 
         $porCompra = $user->hasPurchased($track);
@@ -170,12 +170,12 @@ class PurchaseApiController extends Controller
         if (! $porCompra) {
             $plan = $user->currentPlan();
             if (! $plan) {
-                return response()->json(['message' => 'Necesitas comprar la canción o tener una suscripción activa.'], 403);
+                return response()->json(['message' => __('movil.api.necesitas_comprar')], 403);
             }
             // Si ya la agregó antes con su plan, volver a bajarla no gasta otra descarga.
             if (! $user->downloads()->where('track_id', $track->id)->exists()) {
                 if ($user->downloadsRemaining() <= 0) {
-                    return response()->json(['message' => 'Alcanzaste el límite de descargas de tu plan este mes.'], 403);
+                    return response()->json(['message' => __('movil.api.limite_descargas')], 403);
                 }
                 $user->downloads()->create(['track_id' => $track->id]);
             }

@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Detrás de Cloudflare / CDN de Hostinger: confiar en X-Forwarded-*
         // para saber que la visita llegó por https y la IP real del cliente.
         $middleware->trustProxies(at: '*');
+        $middleware->api(prepend: [
+            \App\Http\Middleware\ApiLocale::class,
+        ]);
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
         ]);

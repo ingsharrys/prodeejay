@@ -9,6 +9,7 @@ use App\Models\Genre;
 use App\Models\Plan;
 use App\Models\Setting;
 use App\Models\Track;
+use App\Support\Textos;
 use App\Support\TrackApi;
 use Illuminate\Http\Request;
 
@@ -26,9 +27,25 @@ class CatalogApiController extends Controller
             'google'  => config('services.google.web_client_id') ?: null,
             'metodos' => collect($metodos)->map(fn ($m, $clave) => [
                 'clave'  => $clave,
-                'titulo' => $m['titulo'],
+                'titulo' => \Illuminate\Support\Facades\Lang::has("movil.pago.{$clave}") ? __("movil.pago.{$clave}") : $m['titulo'],
                 'tax'    => (float) $m['tax'],
             ])->values(),
+        ]);
+    }
+
+    /**
+     * Textos de la app en un idioma (originales + lo editado en el
+     * administrador). Si falta alguno en inglés se usa el español.
+     */
+    public function textos(Request $request)
+    {
+        $idioma = in_array($request->query('idioma'), array_keys(Textos::IDIOMAS), true) ? $request->query('idioma') : 'es';
+        $textos = array_merge(Textos::grupo('es', 'movil'), Textos::grupo($idioma, 'movil'));
+
+        return response()->json([
+            'idioma' => $idioma,
+            'version' => md5(json_encode($textos)),
+            'textos' => $textos,
         ]);
     }
 

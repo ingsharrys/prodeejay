@@ -16,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Textos editados en el administrador encima de los archivos de idioma.
+        $this->app->extend('translation.loader', fn ($cargador) => new \App\Translation\CargadorConTextos($cargador));
     }
 
     /**
