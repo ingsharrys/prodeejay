@@ -1,0 +1,24 @@
+# Prodeejay Remix — dominio principal (prodeejayremix.com) → plataforma Laravel.
+#
+# Escrito por cambiar-dominios.sh. WordPress vive ahora en la carpeta nuevo/
+# (nuevo.prodeejayremix.com) y no es accesible desde el dominio principal.
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Validación de certificados SSL y archivos de verificación.
+    RewriteRule ^\.well-known/ - [L]
+
+    # La música se sirve directo (enlaces de descarga de Laravel y WordPress).
+    RewriteRule ^music/ - [L]
+
+    # Imágenes y archivos antiguos de WordPress: los enlaces viejos siguen funcionando.
+    # Solo archivos estáticos; nunca se ejecuta código desde aquí.
+    RewriteRule ^wp-content/uploads/(.+\.(?:jpe?g|png|gif|webp|avif|svg|ico|mp3|wav|m4a|ogg|mp4|webm|pdf|zip))$ nuevo/wp-content/uploads/$1 [NC,L]
+
+    # Todo lo demás → Laravel. Solo su carpeta public/ es accesible; el .env,
+    # el código y cualquier otra carpeta responden con el 404 de la plataforma.
+    RewriteRule ^(.*)$ plataforma/laravel/public/$1 [L]
+</IfModule>

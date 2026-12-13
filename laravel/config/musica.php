@@ -3,12 +3,24 @@
 /*
  * Carpeta de la música en el servidor (la misma /music que usa WordPress).
  *
- * En Hostinger Laravel vive en public_html/nuevo/app/laravel, así que por
- * defecto se busca public_html/music tres carpetas más arriba. Se puede
- * indicar a mano con MUSIC_ROOT y MUSIC_URL en el .env.
+ * Por defecto se busca una carpeta "music" en las carpetas superiores a
+ * Laravel (en Hostinger: public_html/plataforma/laravel → public_html/music).
+ * Se puede indicar a mano con MUSIC_ROOT y MUSIC_URL en el .env.
  */
+$musicaAuto = (function (): string {
+    $dir = base_path();
+    for ($i = 0; $i < 5; $i++) {
+        $dir = dirname($dir);
+        if (is_dir($dir.'/music')) {
+            return $dir.'/music';
+        }
+    }
+
+    return dirname(base_path(), 2).'/music';
+})();
+
 return [
-    'root' => env('MUSIC_ROOT', dirname(base_path(), 3).'/music'),
+    'root' => env('MUSIC_ROOT', $musicaAuto),
 
     'url' => rtrim(env('MUSIC_URL', 'https://prodeejayremix.com/music'), '/'),
 

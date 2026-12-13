@@ -149,3 +149,30 @@ $PHP artisan urls:reemplazar http://servidor-anterior/ruta https://nuevo.prodeej
   WooCommerce.
 - Requiere PHP 8.2+ con la extensión `bcmath` (en Hostinger: hPanel →
   Avanzado → Configuración PHP → extensiones). `desplegar.sh` lo verifica.
+
+## Intercambio de dominios: Laravel en prodeejayremix.com, WordPress en nuevo.
+
+`deploy/cambiar-dominios.sh` mueve los archivos sin tocar Cloudflare ni hPanel
+(cada dominio sigue apuntando a su carpeta):
+
+| Antes | Después |
+|---|---|
+| `public_html/` WordPress | `public_html/nuevo/` WordPress → nuevo.prodeejayremix.com |
+| `public_html/nuevo/app/` Laravel | `public_html/plataforma/` Laravel → prodeejayremix.com |
+| `public_html/music/` | no se mueve (los enlaces de descarga siguen iguales) |
+
+El `.htaccess` del dominio principal manda todo a Laravel, sirve `/music` directo
+y reenvía `wp-content/uploads` a WordPress para que las imágenes viejas sigan
+funcionando. Al `.htaccess` de WordPress se le agrega un bloque que bloquea `.git`
+y el acceso a `/nuevo` desde el dominio principal.
+
+```bash
+cp ~/domains/prodeejayremix.com/public_html/nuevo/app/laravel/deploy/cambiar-dominios.sh ~/
+bash ~/cambiar-dominios.sh              # muestra el plan
+bash ~/cambiar-dominios.sh --aplicar    # respalda, mueve, configura y verifica
+bash ~/cambiar-dominios.sh --verificar  # repite las comprobaciones
+bash ~/cambiar-dominios.sh --deshacer   # vuelve todo como estaba
+```
+
+Después del cambio, las actualizaciones se hacen en `public_html/plataforma`:
+`cd ~/domains/prodeejayremix.com/public_html/plataforma && git pull origin main && bash laravel/desplegar.sh`.
