@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\CatalogApiController;
 use App\Http\Controllers\Api\LibraryApiController;
 use App\Http\Controllers\Api\PurchaseApiController;
+use App\Http\Controllers\Api\TiendaApiController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,6 +20,8 @@ Route::post('/entrar-google', [AuthApiController::class, 'entrarGoogle']);
 
 Route::get('/config', [CatalogApiController::class, 'config']);
 Route::get('/textos', [CatalogApiController::class, 'textos']);
+// Avisos de RevenueCat (compras de Apple / Google): se validan con su encabezado Authorization.
+Route::post('/revenuecat/webhook', [TiendaApiController::class, 'webhook']);
 Route::get('/catalogo', [CatalogApiController::class, 'catalogo']);
 Route::get('/generos', [CatalogApiController::class, 'generos']);
 Route::get('/djs', [CatalogApiController::class, 'djs']);
@@ -36,5 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pedidos/{order}', [PurchaseApiController::class, 'pedido']);
     Route::get('/descargar/{track:id}', [PurchaseApiController::class, 'descargar']);
     Route::get('/mi-musica', [LibraryApiController::class, 'index']);
+    Route::post('/tienda/cancion', [TiendaApiController::class, 'cancion']);
+    Route::post('/tienda/sincronizar', [TiendaApiController::class, 'sincronizar']);
     Route::get('/escuchar/{track:id}', [LibraryApiController::class, 'escuchar']);
 });

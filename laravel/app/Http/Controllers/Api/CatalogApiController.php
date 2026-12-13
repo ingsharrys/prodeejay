@@ -25,6 +25,8 @@ class CatalogApiController extends Controller
             'nombre'  => config('app.name', 'Prodeejay Remix'),
             'logo'    => Setting::get('logo_url') ?: null,
             'google'  => config('services.google.web_client_id') ?: null,
+            // Compras dentro de la app (Apple / Google); null = la app usa los pagos web.
+            'tienda'  => \App\Support\TiendaApp::paraApp(),
             'metodos' => collect($metodos)->map(fn ($m, $clave) => [
                 'clave'  => $clave,
                 'titulo' => \Illuminate\Support\Facades\Lang::has("movil.pago.{$clave}") ? __("movil.pago.{$clave}") : $m['titulo'],

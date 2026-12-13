@@ -199,4 +199,22 @@ return [
     'api.google_no_configurado' => 'El inicio con Google no está configurado todavía.',
     'api.google_no_valida' => 'No pudimos validar tu cuenta de Google. Intenta de nuevo.',
     'api.google_cuenta_invalida' => 'La cuenta de Google no es válida para esta aplicación.',
+
+    // Compras en la app (Apple / Google)
+    'iap.comprando' => 'Procesando compra...',
+    'iap.error' => 'No se pudo completar la compra.',
+    'iap.no_disponible' => 'Esta canción no se puede comprar en la app.',
+    'iap.restaurar' => 'Restaurar compras',
+    'iap.restaurado' => 'Compras restauradas.',
+    'iap.plan_activo' => '¡Listo! Tu plan {nombre} está activo.',
+    'iap.plan_pendiente' => 'Tu pago se está confirmando. Tu plan se activará en unos segundos.',
+    'iap.renovacion' => 'Se renueva automáticamente cada mes. Puedes cancelar cuando quieras desde los ajustes de tu cuenta de Apple o Google.',
+    'iap.terminos' => 'Términos de uso',
+    'iap.privacidad' => 'Política de privacidad',
+    'iap.por_mes' => '{precio} al mes',
+    'api.iap_no_configurado' => 'Las compras en la app no están configuradas todavía.',
+    'api.iap_sin_producto' => 'Esta canción no tiene un producto de la tienda para su precio.',
+    'api.iap_ya_usada' => 'Esa compra ya se usó.',
+    'api.iap_no_encontrada' => 'No encontramos tu compra en la tienda. Intenta de nuevo en unos segundos.',
+    'api.iap_error_tienda' => 'No se pudo verificar la compra con la tienda. Intenta de nuevo.',
 ];

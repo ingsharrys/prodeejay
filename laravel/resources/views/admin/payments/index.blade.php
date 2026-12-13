@@ -128,6 +128,83 @@
             </form>
         @endif
     </div>
+    {{-- ───────── Compras dentro de la app (Apple / Google) ───────── --}}
+    <div class="form" style="grid-column:1 / -1;">
+        <h2 style="font-size:16px;margin:0 0 6px;color:#fff;"><i class="fab fa-apple" style="color:#1db954;"></i> <i class="fab fa-google-play" style="color:#1db954;"></i> Compras dentro de la app (Apple / Google)</h2>
+        <p class="pg-ayuda" style="margin:0 0 12px;">
+            Apple y Google exigen que la música y los planes que se compran <strong>dentro de la app</strong> se cobren con su sistema
+            (cobran 15–30%). Se verifican con <strong>RevenueCat</strong>. Si esto está vacío, la app usa los pagos web (Square/PayPal).
+            La página web sigue cobrando con Square/PayPal sin comisión.
+        </p>
+
+        @php $tp = $tienda['prueba']; @endphp
+        <div class="pg-estado {{ $tp === null ? 'nada' : ($tp['ok'] && $tienda['activo'] ? 'ok' : 'mal') }}">
+            {{ $tp === null ? 'Sin configurar: la app usa los pagos web.' : ($tp['ok'] && ! $tienda['activo'] ? 'Clave secreta correcta. Falta la clave pública de iOS o Android.' : $tp['mensaje']) }}
+        </div>
+        @if ($tienda['sin_producto']->isNotEmpty() && $tienda['activo'])
+            <div class="pg-estado mal">
+                Estas canciones no se podrán comprar en la app porque su precio no tiene producto:
+                @foreach ($tienda['sin_producto'] as $sp) <strong>${{ number_format($sp['precio'], 2) }}</strong> ({{ $sp['total'] }}){{ $loop->last ? '' : ',' }} @endforeach
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('admin.payments.update') }}" autocomplete="off">
+            @csrf @method('PUT')
+            <input type="hidden" name="pasarela" value="tienda">
+            <div class="pg-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 18px;">
+                <div>
+                    <label>Clave secreta de RevenueCat (sk_…)
+                        @if ($tienda['secreto'])<span class="pg-guardado">guardado: {{ $tienda['secreto'] }}</span>@endif
+                    </label>
+                    <input type="password" name="rc_secret" autocomplete="new-password" placeholder="{{ $tienda['secreto'] ? 'Déjalo vacío para conservar la actual' : 'sk_…' }}">
+                    <label>Clave pública iOS (appl_…)</label>
+                    <input type="text" name="rc_ios" value="{{ $tienda['ios'] }}" placeholder="appl_…">
+                    <label>Clave pública Android (goog_…)</label>
+                    <input type="text" name="rc_android" value="{{ $tienda['android'] }}" placeholder="goog_…">
+                    <label>Secreto del webhook
+                        @if ($tienda['webhook'])<span class="pg-guardado">guardado: {{ $tienda['webhook'] }}</span>@endif
+                    </label>
+                    <div style="display:flex;gap:8px;">
+                        <input type="text" name="rc_webhook" id="rc-webhook" placeholder="{{ $tienda['webhook'] ? 'Déjalo vacío para conservar el actual' : 'Una frase secreta larga' }}">
+                        <button type="button" class="btn" style="width:auto;margin:0;padding:0 12px;" onclick="document.getElementById('rc-webhook').value=[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('')">Generar</button>
+                    </div>
+                    <p class="pg-ayuda">
+                        En RevenueCat → <em>Integrations → Webhooks</em>: URL <code>{{ $tienda['url_webhook'] }}</code>
+                        y en <em>Authorization header value</em> pega este mismo secreto.
+                    </p>
+                </div>
+                <div>
+                    <label>Canciones: un producto por precio (consumible)</label>
+                    <table style="width:100%;border-collapse:collapse;" id="tabla-niveles">
+                        @foreach ($tienda['niveles'] as $i => $n)
+                            <tr>
+                                <td style="width:110px;padding:2px 6px 2px 0;"><input type="number" step="0.01" min="0.01" name="niveles[{{ $i }}][precio]" value="{{ $n['precio'] }}" placeholder="1.99"></td>
+                                <td style="padding:2px 0;"><input type="text" name="niveles[{{ $i }}][producto]" value="{{ $n['producto'] }}" placeholder="cancion_199"></td>
+                            </tr>
+                        @endforeach
+                    </table>
+                    <button type="button" class="pg-guardado" style="background:none;border:0;color:#1db954;cursor:pointer;padding:6px 0;" onclick="(function(){const t=document.getElementById('tabla-niveles');const i=t.rows.length;t.insertAdjacentHTML('beforeend','<tr><td style=&quot;width:110px;padding:2px 6px 2px 0;&quot;><input type=&quot;number&quot; step=&quot;0.01&quot; min=&quot;0.01&quot; name=&quot;niveles['+i+'][precio]&quot; placeholder=&quot;2.49&quot;></td><td style=&quot;padding:2px 0;&quot;><input type=&quot;text&quot; name=&quot;niveles['+i+'][producto]&quot; placeholder=&quot;cancion_249&quot;></td></tr>');})()">+ Agregar precio</button>
+
+                    <label style="margin-top:14px;">Planes: id de la suscripción en App Store / Google Play</label>
+                    @foreach ($tienda['planes'] as $plan)
+                        <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+                            <span style="min-width:120px;font-size:13px;color:#ddd;">{{ $plan->name }} (${{ number_format($plan->price, 2) }})</span>
+                            <input type="text" name="planes[{{ $plan->id }}]" value="{{ $plan->store_product_id }}" placeholder="plan_{{ \Illuminate\Support\Str::slug($plan->name, '_') }}_mensual">
+                        </div>
+                    @endforeach
+                    <p class="pg-ayuda">Usa el mismo id en App Store Connect, Google Play Console y RevenueCat.</p>
+                </div>
+            </div>
+            <button class="btn" type="submit">Guardar compras en la app</button>
+        </form>
+        @if ($tienda['activo'])
+            <form method="POST" action="{{ route('admin.payments.update') }}" onsubmit="return confirm('¿Desactivar las compras en la app? La app volverá a usar los pagos web.')" style="margin-top:8px;">
+                @csrf @method('PUT')
+                <input type="hidden" name="pasarela" value="tienda"><input type="hidden" name="quitar" value="1">
+                <button type="submit" style="background:none;border:0;color:#ff6b7a;font-size:12px;cursor:pointer;padding:0;"><i class="fas fa-power-off"></i> Desactivar compras en la app</button>
+            </form>
+        @endif
+    </div>
 </div>
 
 <p style="color:#666;font-size:12px;margin-top:16px;max-width:760px;">

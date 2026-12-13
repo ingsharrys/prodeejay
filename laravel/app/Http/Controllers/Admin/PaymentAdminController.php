@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Models\Setting;
+use App\Models\Track;
 use App\Support\Pasarelas;
+use App\Support\TiendaApp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -32,11 +36,94 @@ class PaymentAdminController extends Controller
                 'secret_origen' => $origen('pay_paypal_secret'),
                 'prueba' => $this->probarPaypal(),
             ],
+            'tienda' => $this->datosTienda(),
         ]);
+    }
+
+    /** Compras dentro de la app (Apple / Google vía RevenueCat). */
+    private function datosTienda(): array
+    {
+        $niveles = TiendaApp::niveles();
+        // Precios de canciones activas que todavía no tienen producto en la tienda.
+        $sinProducto = Track::active()->selectRaw('price, count(*) as total')->groupBy('price')->orderBy('price')->get()
+            ->filter(fn ($p) => TiendaApp::productoParaPrecio((float) $p->price) === null)
+            ->map(fn ($p) => ['precio' => (float) $p->price, 'total' => (int) $p->total])->values();
+
+        $prueba = null;
+        if (config('services.revenuecat.secret')) {
+            try {
+                TiendaApp::cliente('prueba-conexion-admin');
+                $prueba = ['ok' => true, 'mensaje' => 'Conectado con RevenueCat.'];
+            } catch (Throwable $e) {
+                $prueba = ['ok' => false, 'mensaje' => str_contains($e->getMessage(), '401')
+                    ? 'RevenueCat rechazó la clave secreta (debe empezar por sk_).'
+                    : 'No se pudo contactar a RevenueCat: '.$e->getMessage()];
+            }
+        }
+
+        return [
+            'activo' => TiendaApp::activo(),
+            'secreto' => Pasarelas::oculta(config('services.revenuecat.secret')),
+            'webhook' => Pasarelas::oculta(config('services.revenuecat.webhook')),
+            'ios' => config('services.revenuecat.ios'),
+            'android' => config('services.revenuecat.android'),
+            'niveles' => $niveles ?: [['precio' => 1.99, 'producto' => '']],
+            'planes' => Plan::orderBy('price')->get(['id', 'name', 'price', 'store_product_id']),
+            'sin_producto' => $sinProducto,
+            'url_webhook' => url('/api/revenuecat/webhook'),
+            'prueba' => $prueba,
+        ];
+    }
+
+    private function guardarTienda(Request $request)
+    {
+        $request->validate([
+            'rc_secret' => ['nullable', 'string', 'max:200'],
+            'rc_webhook' => ['nullable', 'string', 'max:200'],
+            'rc_ios' => ['nullable', 'string', 'max:200'],
+            'rc_android' => ['nullable', 'string', 'max:200'],
+            'niveles' => ['array'],
+            'niveles.*.precio' => ['nullable', 'numeric', 'min:0.01', 'max:999'],
+            'niveles.*.producto' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._-]*$/'],
+            'planes' => ['array'],
+            'planes.*' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._-]*$/'],
+        ], ['regex' => 'Los ids de producto solo pueden tener letras, números, puntos, guiones y guion bajo.']);
+
+        if ($request->boolean('quitar')) {
+            foreach (['pay_rc_secret', 'pay_rc_webhook', 'pay_rc_ios', 'pay_rc_android'] as $clave) {
+                Pasarelas::guardar($clave, '');
+            }
+
+            return back()->with('status', 'Compras en la app desactivadas: la app vuelve a usar los pagos web.');
+        }
+
+        foreach (['rc_secret' => 'pay_rc_secret', 'rc_webhook' => 'pay_rc_webhook'] as $campo => $clave) {
+            if (filled($request->input($campo))) {
+                Pasarelas::guardar($clave, $request->input($campo));
+            }
+        }
+        Pasarelas::guardar('pay_rc_ios', $request->input('rc_ios', ''));
+        Pasarelas::guardar('pay_rc_android', $request->input('rc_android', ''));
+
+        $niveles = collect($request->input('niveles', []))
+            ->filter(fn ($n) => filled($n['precio'] ?? null) && filled($n['producto'] ?? null))
+            ->map(fn ($n) => ['precio' => round((float) $n['precio'], 2), 'producto' => trim($n['producto'])])
+            ->unique('precio')->sortBy('precio')->values()->all();
+        Setting::set('iap_niveles', json_encode($niveles));
+
+        foreach ((array) $request->input('planes', []) as $id => $producto) {
+            Plan::whereKey((int) $id)->update(['store_product_id' => trim((string) $producto) ?: null]);
+        }
+
+        return back()->with('status', 'Compras en la app guardadas.');
     }
 
     public function update(Request $request)
     {
+        if ($request->input('pasarela') === 'tienda') {
+            return $this->guardarTienda($request);
+        }
+
         $datos = $request->validate([
             'pasarela' => ['required', 'in:square,paypal'],
             'mode' => ['required', 'in:sandbox,live'],
