@@ -18,6 +18,7 @@ Route::post('/entrar', [AuthApiController::class, 'entrar']);
 Route::post('/entrar-google', [AuthApiController::class, 'entrarGoogle']);
 
 Route::get('/config', [CatalogApiController::class, 'config']);
+Route::get('/textos', [CatalogApiController::class, 'textos']);
 Route::get('/catalogo', [CatalogApiController::class, 'catalogo']);
 Route::get('/generos', [CatalogApiController::class, 'generos']);
 Route::get('/djs', [CatalogApiController::class, 'djs']);

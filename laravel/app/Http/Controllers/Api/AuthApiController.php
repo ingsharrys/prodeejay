@@ -41,7 +41,7 @@ class AuthApiController extends Controller
 
         $user = User::where('email', $data['email'])->first();
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return response()->json(['message' => 'Correo o contraseña incorrectos.'], 422);
+            return response()->json(['message' => __('movil.api.credenciales')], 422);
         }
 
         return response()->json([
@@ -65,7 +65,7 @@ class AuthApiController extends Controller
             config('services.google.android_client_id'),
         ]));
         if (empty($idsValidos)) {
-            return response()->json(['message' => 'El inicio con Google no está configurado todavía.'], 422);
+            return response()->json(['message' => __('movil.api.google_no_configurado')], 422);
         }
 
         try {
@@ -78,13 +78,13 @@ class AuthApiController extends Controller
         }
 
         if (! $respuesta || ! $respuesta->successful()) {
-            return response()->json(['message' => 'No pudimos validar tu cuenta de Google. Intenta de nuevo.'], 422);
+            return response()->json(['message' => __('movil.api.google_no_valida')], 422);
         }
 
         $info = $respuesta->json();
         $verificado = ($info['email_verified'] ?? null) === 'true' || ($info['email_verified'] ?? null) === true;
         if (! in_array($info['aud'] ?? '', $idsValidos, true) || ! $verificado || empty($info['email'])) {
-            return response()->json(['message' => 'La cuenta de Google no es válida para esta aplicación.'], 422);
+            return response()->json(['message' => __('movil.api.google_cuenta_invalida')], 422);
         }
 
         $user = User::where('email', $info['email'])->first();
