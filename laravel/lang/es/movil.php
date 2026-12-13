@@ -176,10 +176,6 @@ return [
     'cuenta.suscripcion' => 'Suscripción',
     'cuenta.cerrar_sesion' => 'Cerrar sesión',
     'cuenta.ajustes' => 'Ajustes',
-    'cuenta.idioma' => 'Idioma',
-    'cuenta.url_servidor' => 'URL del servidor',
-    'cuenta.guardar_servidor' => 'Guardar servidor',
-    'cuenta.servidor_guardado' => 'Servidor guardado. Cierra y abre la app.',
 
     // Métodos de pago
     'pago.square' => 'Tarjeta (Square)',
