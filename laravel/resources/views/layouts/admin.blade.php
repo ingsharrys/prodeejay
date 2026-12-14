@@ -4,13 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Administración') — Prodeejay</title>
+    <link rel="icon" type="image/png" href="{{ asset('img/icono.png') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         body{padding-bottom:0;background:#0f0f0f}
         .adm{display:flex;min-height:100vh}
         .adm-side{width:225px;flex-shrink:0;background:#000;border-right:1px solid #1f1f1f;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
-        .adm-side .logo{color:#1db954;font-weight:900;font-size:18px;letter-spacing:.5px;padding:0 10px 18px}
+        .adm-side .logo{color:#1db954;font-weight:900;font-size:18px;letter-spacing:.5px;padding:0 10px 18px;display:flex;align-items:flex-end;gap:8px}
         .adm-side a{display:flex;align-items:center;gap:12px;color:#b3b3b3;font-size:14px;font-weight:600;padding:10px 12px;border-radius:8px;text-decoration:none}
         .adm-side a i{width:18px;text-align:center}
         .adm-side a:hover{color:#fff;background:#161616}
@@ -32,7 +33,7 @@
 <body>
 <div class="adm">
     <aside class="adm-side">
-        <div class="logo">PRODEEJAY <span style="color:#666;font-size:11px;">ADMIN</span></div>
+        <div class="logo"><img src="{{ asset('img/logo-prodeejay.webp') }}" alt="Prodeejay Remix" style="height:46px;width:auto;display:block;"><span style="color:#666;font-size:11px;letter-spacing:1px;">ADMIN</span></div>
         <a class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}" href="{{ route('admin.dashboard') }}"><i class="fas fa-gauge"></i> Dashboard</a>
         <a class="{{ request()->routeIs('admin.reports*') ? 'on' : '' }}" href="{{ route('admin.reports') }}"><i class="fas fa-chart-line"></i> Reportes</a>
         <a class="{{ request()->routeIs('admin.orders*') ? 'on' : '' }}" href="{{ route('admin.orders') }}"><i class="fas fa-receipt"></i> Pedidos</a>
