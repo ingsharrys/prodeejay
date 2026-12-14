@@ -12,7 +12,10 @@
             <img src="{{ $logo }}" alt="Logo" style="max-height:70px;max-width:100%;">
         </p>
     @else
-        <p style="color:#b3b3b3;font-size:13px;">Ahora se muestra el nombre "PRODEEJAY" en texto. Sube tu logo para reemplazarlo.</p>
+        <p style="background:#000;border-radius:10px;padding:16px;text-align:center;">
+            <img src="{{ asset('img/logo-prodeejay.webp') }}" alt="Logo" style="max-height:70px;max-width:100%;">
+        </p>
+        <p style="color:#b3b3b3;font-size:13px;">Se muestra el logo oficial de Prodeejay Remix. Sube otro solo si quieres reemplazarlo.</p>
     @endif
 
     <form method="POST" action="{{ route('admin.site.update') }}" enctype="multipart/form-data">
@@ -26,7 +29,7 @@
 
         @if ($logo)
             <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
-                <input type="checkbox" name="quitar" value="1" style="width:auto;"> Quitar el logo (volver al texto)
+                <input type="checkbox" name="quitar" value="1" style="width:auto;"> Quitar el logo subido (volver al logo oficial)
             </label>
         @endif
 

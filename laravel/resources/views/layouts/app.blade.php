@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', config('app.name', 'Prodeejay Remix'))</title>
+    <link rel="icon" type="image/png" href="{{ asset('img/icono.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/icono.png') }}">
     @php
         $ajustesSeo = \Illuminate\Support\Facades\Schema::hasTable('settings') ? [
             'ga'   => \App\Models\Setting::get('ga4_id'),
@@ -46,12 +48,9 @@
 @endphp
 <nav class="nav">
     <div class="nav-inner">
-        <a class="logo" href="{{ route('home') }}">
-            @if ($logoSitio)
-                <img src="{{ $logoSitio }}" alt="{{ config('app.name', 'Prodeejay') }}" style="height:36px;max-width:180px;object-fit:contain;display:block;">
-            @else
-                PRODEEJAY
-            @endif
+        {{-- Logo: el que se suba en Administración → Sitio, o el oficial (public/img/logo-prodeejay.webp). --}}
+        <a class="logo" href="{{ route('home') }}" aria-label="{{ config('app.name', 'Prodeejay Remix') }}">
+            <img src="{{ $logoSitio ?: asset('img/logo-prodeejay.webp') }}" alt="{{ config('app.name', 'Prodeejay Remix') }}" width="75" height="56">
         </a>
         @if ($menuCms->isNotEmpty())
             @foreach ($menuCms as $itemMenu)
