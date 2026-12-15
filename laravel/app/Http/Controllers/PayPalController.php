@@ -66,12 +66,17 @@ class PayPalController extends Controller
         $impuesto = number_format((float) $order->tax_amount, 2, '.', '');
         $total    = number_format((float) $order->total, 2, '.', '');
 
+        $descuento = number_format((float) $order->discount_amount, 2, '.', '');
+
         $amount = ['currency_code' => 'USD', 'value' => $total];
-        if ((float) $impuesto > 0) {
+        if ((float) $impuesto > 0 || (float) $descuento > 0) {
             $amount['breakdown'] = [
                 'item_total' => ['currency_code' => 'USD', 'value' => $subtotal],
                 'tax_total'  => ['currency_code' => 'USD', 'value' => $impuesto],
             ];
+            if ((float) $descuento > 0) {
+                $amount['breakdown']['discount'] = ['currency_code' => 'USD', 'value' => $descuento];
+            }
         }
 
         try {

@@ -54,6 +54,12 @@ class User extends Authenticatable
         static::created(fn (User $user) => Order::vincularHuerfanos($user));
     }
 
+    /** Bonos asignados a este cliente. */
+    public function coupons(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Coupon::class);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);

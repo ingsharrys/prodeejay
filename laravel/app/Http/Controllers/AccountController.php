@@ -15,6 +15,7 @@ class AccountController extends Controller
             'plan'      => $user->currentPlan(),
             'restantes' => $user->downloadsRemaining(),
             'compras'   => $user->orders()->where('status', 'paid')->with(['items.track', 'plan'])->latest()->take(20)->get(),
+            'bonos'     => \App\Models\Coupon::disponiblesPara($user),
         ]);
     }
 

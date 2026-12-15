@@ -82,6 +82,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/suscribirme/{plan}', [SubscriptionController::class, 'subscribe'])->name('subscribe');
     Route::post('/suscribirme/{plan}', [SubscriptionController::class, 'subscribeStore'])->name('subscribe.store');
+    Route::post('/bono', [\App\Http\Controllers\BonoController::class, 'aplicar'])->name('bono.aplicar');
+    Route::post('/bono/quitar', [\App\Http\Controllers\BonoController::class, 'quitar'])->name('bono.quitar');
     Route::get('/facturacion', [SubscriptionController::class, 'portal'])->name('billing');
 
     Route::get('/descargar/{track}', [DownloadController::class, 'download'])->name('download');
@@ -138,6 +140,16 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::post('/textos/restaurar', [\App\Http\Controllers\Admin\TextoAdminController::class, 'restaurar'])->name('admin.textos.restaurar');
     Route::get('/sitio', [\App\Http\Controllers\Admin\SiteAdminController::class, 'index'])->name('admin.site');
     Route::put('/sitio', [\App\Http\Controllers\Admin\SiteAdminController::class, 'update'])->name('admin.site.update');
+
+    // Bonos de descuento
+    Route::get('/bonos', [\App\Http\Controllers\Admin\CouponAdminController::class, 'index'])->name('admin.coupons');
+    Route::get('/bonos/nuevo', [\App\Http\Controllers\Admin\CouponAdminController::class, 'create'])->name('admin.coupons.create');
+    Route::post('/bonos', [\App\Http\Controllers\Admin\CouponAdminController::class, 'store'])->name('admin.coupons.store');
+    Route::get('/bonos/clientes', [\App\Http\Controllers\Admin\CouponAdminController::class, 'clientes'])->name('admin.coupons.clientes');
+    Route::get('/bonos/{coupon}/editar', [\App\Http\Controllers\Admin\CouponAdminController::class, 'edit'])->name('admin.coupons.edit');
+    Route::put('/bonos/{coupon}', [\App\Http\Controllers\Admin\CouponAdminController::class, 'update'])->name('admin.coupons.update');
+    Route::post('/bonos/{coupon}/estado', [\App\Http\Controllers\Admin\CouponAdminController::class, 'toggle'])->name('admin.coupons.toggle');
+    Route::delete('/bonos/{coupon}', [\App\Http\Controllers\Admin\CouponAdminController::class, 'destroy'])->name('admin.coupons.destroy');
 
     Route::get('/seo', [\App\Http\Controllers\Admin\SeoAdminController::class, 'index'])->name('admin.seo');
     Route::put('/seo', [\App\Http\Controllers\Admin\SeoAdminController::class, 'update'])->name('admin.seo.update');

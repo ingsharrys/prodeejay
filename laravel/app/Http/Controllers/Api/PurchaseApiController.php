@@ -7,6 +7,7 @@ use App\Http\Controllers\CheckoutPageController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\PayPalController;
 use App\Http\Controllers\SquareController;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Track;
@@ -35,6 +36,7 @@ class PurchaseApiController extends Controller
             'email'    => ['required', 'email', 'max:190'],
             'telefono' => ['nullable', 'string', 'max:40'],
             'pais'     => ['nullable', 'string', 'max:80'],
+            'bono'     => ['nullable', 'string', 'max:40'],
         ]);
 
         $tracks = Track::active()->whereIn('id', $data['tracks'])->get();
@@ -43,8 +45,12 @@ class PurchaseApiController extends Controller
         }
 
         $subtotal = round($tracks->sum(fn ($t) => (float) $t->price), 2);
+        [$bono, $descuento, $bonoError] = Coupon::resolver($data['bono'] ?? null, $request->user(), 'canciones', $subtotal, $tracks->map(fn ($t) => [(float) $t->price, 1])->all());
+        if ($bonoError) {
+            return response()->json(['message' => $bonoError], 422);
+        }
         $taxPct   = $metodos[$data['metodo']]['tax'];
-        $taxMonto = round($subtotal * $taxPct / 100, 2);
+        $taxMonto = round(($subtotal - $descuento) * $taxPct / 100, 2);
 
         $order = Order::create([
             'user_id'          => $request->user()->id,
@@ -52,7 +58,7 @@ class PurchaseApiController extends Controller
             'subtotal'         => $subtotal,
             'tax_pct'          => $taxPct,
             'tax_amount'       => $taxMonto,
-            'total'            => round($subtotal + $taxMonto, 2),
+            'total'            => round($subtotal - $descuento + $taxMonto, 2),
             'currency'         => 'usd',
             'payment_method'   => $data['metodo'],
             'payment_title'    => $metodos[$data['metodo']]['titulo'],
@@ -60,6 +66,9 @@ class PurchaseApiController extends Controller
             'customer_email'   => $data['email'],
             'customer_phone'   => $data['telefono'] ?? null,
             'customer_country' => $data['pais'] ?? null,
+            'coupon_id'        => $bono?->id,
+            'coupon_code'      => $bono?->code,
+            'discount_amount'  => $descuento,
         ]);
 
         foreach ($tracks as $track) {
@@ -69,6 +78,10 @@ class PurchaseApiController extends Controller
                 'price'    => $track->price,
                 'quantity' => 1,
             ]);
+        }
+
+        if ($pagado = $this->gratis($order)) {
+            return $pagado;
         }
 
         $url = $this->urlDePago($data['metodo'], $order);
@@ -94,6 +107,7 @@ class PurchaseApiController extends Controller
             'email'    => ['required', 'email', 'max:190'],
             'telefono' => ['nullable', 'string', 'max:40'],
             'pais'     => ['nullable', 'string', 'max:80'],
+            'bono'     => ['nullable', 'string', 'max:40'],
         ]);
 
         $plan = Plan::where('active', true)->findOrFail((int) $data['plan_id']);
@@ -113,8 +127,12 @@ class PurchaseApiController extends Controller
 
         $mesesPlan = (int) $data['meses'];
         $subtotal  = round((float) $plan->price * $mesesPlan, 2);
+        [$bono, $descuento, $bonoError] = Coupon::resolver($data['bono'] ?? null, $user, 'planes', $subtotal, [[(float) $plan->price, $mesesPlan]]);
+        if ($bonoError) {
+            return response()->json(['message' => $bonoError], 422);
+        }
         $taxPct    = $metodos[$data['metodo']]['tax'];
-        $taxMonto  = round($subtotal * $taxPct / 100, 2);
+        $taxMonto  = round(($subtotal - $descuento) * $taxPct / 100, 2);
 
         $order = Order::create([
             'user_id'          => $user->id,
@@ -124,7 +142,7 @@ class PurchaseApiController extends Controller
             'subtotal'         => $subtotal,
             'tax_pct'          => $taxPct,
             'tax_amount'       => $taxMonto,
-            'total'            => round($subtotal + $taxMonto, 2),
+            'total'            => round($subtotal - $descuento + $taxMonto, 2),
             'currency'         => 'usd',
             'payment_method'   => $data['metodo'],
             'payment_title'    => $metodos[$data['metodo']]['titulo'],
@@ -132,7 +150,14 @@ class PurchaseApiController extends Controller
             'customer_email'   => $data['email'],
             'customer_phone'   => $data['telefono'] ?? null,
             'customer_country' => $data['pais'] ?? null,
+            'coupon_id'        => $bono?->id,
+            'coupon_code'      => $bono?->code,
+            'discount_amount'  => $descuento,
         ]);
+
+        if ($pagado = $this->gratis($order)) {
+            return $pagado;
+        }
 
         $url = $this->urlDePago($data['metodo'], $order);
         if (! $url) {
@@ -182,6 +207,58 @@ class PurchaseApiController extends Controller
         }
 
         return response()->json(['url' => \App\Support\TrackApi::https($track->file_url)]);
+    }
+
+    /**
+     * Revisa un bono antes de pagar: {bono, tracks[]} o {bono, plan_id, meses}.
+     * Devuelve el descuento o el motivo por el que no aplica.
+     */
+    public function validarBono(Request $request)
+    {
+        $data = $request->validate([
+            'bono'     => ['required', 'string', 'max:40'],
+            'tracks'   => ['nullable', 'array', 'max:50'],
+            'tracks.*' => ['integer'],
+            'plan_id'  => ['nullable', 'integer'],
+            'meses'    => ['nullable', 'integer', 'in:1,3,6,12'],
+        ]);
+
+        if (! empty($data['plan_id'])) {
+            $plan = Plan::where('active', true)->findOrFail((int) $data['plan_id']);
+            $meses = (int) ($data['meses'] ?? 1);
+            [$contexto, $subtotal, $unidades] = ['planes', round((float) $plan->price * $meses, 2), [[(float) $plan->price, $meses]]];
+        } else {
+            $tracks = Track::active()->whereIn('id', $data['tracks'] ?? [])->where('price', '>', 0)->get();
+            [$contexto, $subtotal, $unidades] = ['canciones', round((float) $tracks->sum('price'), 2), $tracks->map(fn ($t) => [(float) $t->price, 1])->all()];
+        }
+
+        [$bono, $descuento, $error] = Coupon::resolver($data['bono'], $request->user(), $contexto, $subtotal, $unidades);
+        if (! $error && $descuento <= 0) {
+            $error = __('messages.bono_no_discount');
+        }
+        if ($error) {
+            return response()->json(['valido' => false, 'message' => $error], 422);
+        }
+
+        return response()->json([
+            'valido'    => true,
+            'codigo'    => $bono->code,
+            'resumen'   => $bono->resumen(),
+            'subtotal'  => $subtotal,
+            'descuento' => $descuento,
+        ]);
+    }
+
+    /** Pedido cubierto por completo con un bono: se confirma sin pasarela. */
+    private function gratis(Order $order)
+    {
+        if ((float) $order->total > 0) {
+            return null;
+        }
+        $order->update(['payment_method' => 'bono', 'payment_title' => 'Bono ' . $order->coupon_code]);
+        $order->marcarPagada();
+
+        return response()->json(['pedido' => $order->id, 'pagado' => true, 'url' => null]);
     }
 
     private function urlDePago(string $metodo, Order $order): ?string

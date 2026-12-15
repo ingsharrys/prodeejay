@@ -11,6 +11,7 @@
 
     <form method="POST" action="{{ route('subscribe.store', $plan) }}" id="suForm">
         @csrf
+        <input type="hidden" name="plan_id" value="{{ $plan->id }}">
         <div style="display:grid;grid-template-columns:1.1fr .9fr;gap:26px;margin:26px 0;align-items:start;" class="co-grid">
 
             {{-- Datos de facturación y periodo --}}
@@ -72,10 +73,18 @@
                     </div>
                 </div>
 
+                @include('cart._bono')
+
                 <div style="display:flex;justify-content:space-between;padding:8px 0 4px;color:#b3b3b3;font-size:14px;">
                     <span>{{ __('messages.subtotal') }}</span>
                     <span>$<span id="coSubtotal">{{ number_format((float) $plan->price, 2) }}</span></span>
                 </div>
+                @if ($bono)
+                    <div style="display:flex;justify-content:space-between;padding:4px 0;color:#1db954;font-size:14px;">
+                        <span>{{ __('messages.bono_discount') }} ({{ $bono->code }})</span>
+                        <span>−$<span id="coDesc">0.00</span></span>
+                    </div>
+                @endif
                 <div style="display:flex;justify-content:space-between;padding:4px 0;color:#b3b3b3;font-size:14px;">
                     <span>{{ __('messages.tax') }} (<span id="coTaxPct">0</span>%)</span>
                     <span>$<span id="coTax">0.00</span></span>
@@ -104,18 +113,29 @@
 <script>
 (function () {
     var precio = {{ json_encode(round((float) $plan->price, 2)) }};
+    var bono = @json($bono?->paraJs());
+    function descuento(subtotal, meses) {
+        if (!bono || subtotal < bono.minimo) return 0;
+        var d = bono.tipo === 'porcentaje' ? subtotal * Math.min(100, bono.valor) / 100
+            : bono.tipo === 'monto' ? bono.valor
+            : Math.max(0, precio - bono.valor) * meses;
+        return Math.round(Math.max(0, Math.min(subtotal, d)) * 100) / 100;
+    }
     function actualizar() {
         var m = document.querySelector('input[name=meses]:checked');
         var s = document.querySelector('input[name=metodo]:checked');
         var meses = m ? parseInt(m.dataset.meses, 10) : 1;
         var pct = s ? parseFloat(s.dataset.tax || 0) : 0;
         var subtotal = Math.round(precio * meses * 100) / 100;
-        var tax = Math.round(subtotal * pct / 100 * 100) / 100;
+        var desc = descuento(subtotal, meses);
+        if (document.getElementById('coDesc')) document.getElementById('coDesc').textContent = desc.toFixed(2);
+        var base = Math.round((subtotal - desc) * 100) / 100;
+        var tax = Math.round(base * pct / 100 * 100) / 100;
         document.getElementById('suMesesTxt').textContent = meses;
         document.getElementById('coSubtotal').textContent = subtotal.toFixed(2);
         document.getElementById('coTaxPct').textContent = pct;
         document.getElementById('coTax').textContent = tax.toFixed(2);
-        document.getElementById('coTotal').textContent = (subtotal + tax).toFixed(2);
+        document.getElementById('coTotal').textContent = (base + tax).toFixed(2);
     }
     document.querySelectorAll('input[name=meses], input[name=metodo]').forEach(function (r) { r.addEventListener('change', actualizar); });
     actualizar();
