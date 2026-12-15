@@ -47,6 +47,13 @@ class User extends Authenticatable
         return $this->belongsTo(Dj::class);
     }
 
+    protected static function booted(): void
+    {
+        // Quien compró como invitado y luego crea su cuenta con ese correo
+        // recibe esas compras (y las ve en Mi música).
+        static::created(fn (User $user) => Order::vincularHuerfanos($user));
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);

@@ -10,6 +10,12 @@
     $telefono = $order->customer_phone;
     $soloDigitos = $telefono ? preg_replace('/\D+/', '', $telefono) : null;
     $dinero = fn ($v) => '$'.number_format((float) $v, 2);
+    // WooCommerce guarda el país como código ("CO"): se muestra el nombre.
+    $pais = $order->customer_country;
+    if ($pais && strlen($pais) === 2 && class_exists(\Locale::class)) {
+        $nombrePais = \Locale::getDisplayRegion('-'.strtoupper($pais), 'es');
+        $pais = $nombrePais && $nombrePais !== strtoupper($pais) ? $nombrePais.' ('.strtoupper($pais).')' : strtoupper($pais);
+    }
     $estados = [
         'paid' => ['Pagado', '#1db954'],
         'refunded' => ['Reembolsado', '#e0a800'],
@@ -66,7 +72,8 @@
         </div>
 
         <div class="ped-fila"><span>Teléfono</span><span>{{ $telefono ?: '—' }}</span></div>
-        <div class="ped-fila"><span>País</span><span>{{ $order->customer_country ?: '—' }}</span></div>
+        <div class="ped-fila"><span>País</span><span>{{ $pais ?: '—' }}</span></div>
+        <div class="ped-fila"><span>Dirección</span><span>{{ $order->customer_address ?: '—' }}</span></div>
         @if ($user)
             <div class="ped-fila"><span>Cuenta</span><span>#{{ $user->id }} · {{ $user->email }}</span></div>
             <div class="ped-fila"><span>Cliente desde</span><span>{{ $user->created_at?->format('d-m-Y') ?? '—' }}</span></div>

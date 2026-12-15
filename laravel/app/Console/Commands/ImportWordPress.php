@@ -313,7 +313,7 @@ class ImportWordPress extends Command
                     ->table($this->prefix . 'wc_order_addresses')
                     ->where('order_id', $p->id)
                     ->where('address_type', 'billing')
-                    ->first(['first_name', 'last_name']);
+                    ->first(['first_name', 'last_name', 'phone', 'country', 'state', 'city', 'address_1', 'address_2', 'postcode', 'email']);
 
                 $procesados++;
                 $importados += $this->guardarPedido([
@@ -324,7 +324,10 @@ class ImportWordPress extends Command
                     'wp_user_id'     => (int) $p->customer_id,
                     'fecha'          => (string) $p->date_created_gmt,
                     'customer_name'  => trim(($direccion->first_name ?? '') . ' ' . ($direccion->last_name ?? '')) ?: null,
-                    'customer_email' => (string) $p->billing_email ?: null,
+                    'customer_email' => ((string) $p->billing_email ?: ($direccion->email ?? null)) ?: null,
+                    'customer_phone' => ($direccion->phone ?? null) ?: null,
+                    'customer_country' => ($direccion->country ?? null) ?: null,
+                    'customer_address' => $this->direccion((array) $direccion),
                     'payment_method' => (string) $p->payment_method ?: null,
                     'payment_title'  => (string) $p->payment_method_title ?: null,
                 ]);
@@ -348,6 +351,15 @@ class ImportWordPress extends Command
                     'fecha'          => (string) $p->post_date_gmt,
                     'customer_name'  => trim(($meta['_billing_first_name'] ?? '') . ' ' . ($meta['_billing_last_name'] ?? '')) ?: null,
                     'customer_email' => ($meta['_billing_email'] ?? null) ?: null,
+                    'customer_phone' => ($meta['_billing_phone'] ?? null) ?: null,
+                    'customer_country' => ($meta['_billing_country'] ?? null) ?: null,
+                    'customer_address' => $this->direccion([
+                        'address_1' => $meta['_billing_address_1'] ?? null,
+                        'address_2' => $meta['_billing_address_2'] ?? null,
+                        'city' => $meta['_billing_city'] ?? null,
+                        'state' => $meta['_billing_state'] ?? null,
+                        'postcode' => $meta['_billing_postcode'] ?? null,
+                    ]),
                     'payment_method' => ($meta['_payment_method'] ?? null) ?: null,
                     'payment_title'  => ($meta['_payment_method_title'] ?? null) ?: null,
                 ]);
@@ -355,6 +367,21 @@ class ImportWordPress extends Command
         }
 
         $this->info("Pedidos: {$importados} nuevos, " . ($procesados - $importados) . ' actualizados');
+
+        // Compras hechas como invitado (o con otro correo en mayúsculas):
+        // se asignan a la cuenta que tenga ese correo.
+        $vinculados = Order::vincularHuerfanos();
+        if ($vinculados) {
+            $this->info("Pedidos vinculados a su cliente por correo: {$vinculados}");
+        }
+    }
+
+    /** "Calle 1 # 2-3, Apto 4, Bogotá, DC, 110111" */
+    private function direccion(array $d): ?string
+    {
+        $partes = array_filter(array_map(fn ($k) => trim((string) ($d[$k] ?? '')), ['address_1', 'address_2', 'city', 'state', 'postcode']));
+
+        return $partes ? Str::limit(implode(', ', $partes), 495, '') : null;
     }
 
     /** Guarda o actualiza un pedido. Devuelve 1 si es nuevo, 0 si ya existía. */
@@ -364,7 +391,7 @@ class ImportWordPress extends Command
         // de facturación (para compras hechas como invitado).
         $user = $d['wp_user_id'] ? User::where('wp_user_id', $d['wp_user_id'])->first() : null;
         if (! $user && $d['customer_email']) {
-            $user = User::where('email', $d['customer_email'])->first();
+            $user = User::whereRaw('LOWER(email) = ?', [mb_strtolower(trim($d['customer_email']))])->first();
         }
 
         $order = Order::updateOrCreate(
@@ -378,10 +405,17 @@ class ImportWordPress extends Command
                 'created_at'     => $d['fecha'],
                 'customer_name'  => $d['customer_name'] ?? $user?->name,
                 'customer_email' => $d['customer_email'] ?? $user?->email,
+                'customer_phone' => $d['customer_phone'] ?? null,
+                'customer_country' => $d['customer_country'] ?? null,
+                'customer_address' => $d['customer_address'] ?? null,
                 'payment_method' => $d['payment_method'] ?? 'wordpress',
                 'payment_title'  => $d['payment_title'],
             ]
         );
+        // La fecha de creación es la de la compra en WooCommerce, no la de la importación.
+        if ($d['fecha'] && (string) $order->created_at !== (string) $d['fecha']) {
+            $order->forceFill(['created_at' => $d['fecha']])->saveQuietly();
+        }
         $wpId = $d['wp_id'];
 
         // Artículos del pedido
