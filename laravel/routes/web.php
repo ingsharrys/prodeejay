@@ -32,6 +32,7 @@ Route::get('/p/{pagina:slug}', [\App\Http\Controllers\PageController::class, 'sh
 
 /* Sitemap para buscadores */
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
+Route::get('/robots.txt', [\App\Http\Controllers\SitemapController::class, 'robots'])->name('robots');
 
 /*
  * Retornos de pago: van FUERA del grupo auth. El pago puede volver en
@@ -140,6 +141,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     Route::get('/seo', [\App\Http\Controllers\Admin\SeoAdminController::class, 'index'])->name('admin.seo');
     Route::put('/seo', [\App\Http\Controllers\Admin\SeoAdminController::class, 'update'])->name('admin.seo.update');
+    Route::put('/seo/secciones', [\App\Http\Controllers\Admin\SeoAdminController::class, 'secciones'])->name('admin.seo.secciones');
+    Route::put('/seo/pagina/{page}', [\App\Http\Controllers\Admin\SeoAdminController::class, 'pagina'])->name('admin.seo.pagina');
 
     Route::get('/suscripciones', [\App\Http\Controllers\Admin\SubscriptionAdminController::class, 'index'])->name('admin.subs');
     Route::post('/suscripciones/planes', [\App\Http\Controllers\Admin\SubscriptionAdminController::class, 'storePlan'])->name('admin.subs.plan.store');

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('messages.login') . ' — Prodeejay Remix')
+@section('title', __('messages.login'))
 
 @section('content')
 <div class="form">

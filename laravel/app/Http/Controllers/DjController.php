@@ -12,6 +12,8 @@ class DjController extends Controller
         // Si el administrador creó la página "djs" en el builder, esa manda.
         $pagina = \App\Models\Page::where('slug', 'djs')->where('active', true)->first();
         if ($pagina && $pagina->hasBlocks()) {
+            \App\Support\Seo::actual()->seccion('djs');
+
             return view('pages.show', ['page' => $pagina]);
         }
 

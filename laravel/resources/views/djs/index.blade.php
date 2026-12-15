@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', __('messages.our_djs') . ' — Prodeejay Remix')
+@php \App\Support\Seo::actual()->seccion('djs'); @endphp
+@section('title', __('messages.our_djs'))
 
 @section('content')
 <div class="container">

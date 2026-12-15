@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', $playlist->name . ' — Prodeejay Remix')
+@php \App\Support\Seo::actual()->seccion('playlist', ['nombre' => $playlist->name]); @endphp
+@section('title', $playlist->name)
 @section('meta_description', $playlist->description ?: $playlist->name)
 
 @section('content')
