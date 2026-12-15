@@ -102,6 +102,14 @@
                 <textarea name="seo_description_en" maxlength="300" oninput="contarSeo(this,'cSeoDescEn',160)">{{ old('seo_description_en', $page->seo_description_en) }}</textarea>
             </div>
             <div class="bld-f">
+                <label>Palabras clave (español) · separadas por comas, la primera es la principal</label>
+                <input type="text" name="seo_keywords_es" maxlength="255" value="{{ old('seo_keywords_es', $page->seo_keywords_es) }}" placeholder="música para djs, remixes, packs para dj">
+            </div>
+            <div class="bld-f">
+                <label>Keywords (English) · comma separated, the first one is the main keyword</label>
+                <input type="text" name="seo_keywords_en" maxlength="255" value="{{ old('seo_keywords_en', $page->seo_keywords_en) }}" placeholder="dj music, remixes, dj packs">
+            </div>
+            <div class="bld-f">
                 <label>Imagen al compartir (URL, opcional — Facebook/WhatsApp)</label>
                 <input type="text" name="og_image" maxlength="500" value="{{ old('og_image', $page->og_image) }}" placeholder="https://...">
             </div>

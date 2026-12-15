@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('messages.checkout_title') . ' — Prodeejay Remix')
+@section('title', __('messages.checkout_title'))
 
 @section('content')
 <div class="container">

@@ -140,11 +140,16 @@ class PageAdminController extends Controller
             'seo_title_en'       => ['nullable', 'string', 'max:190'],
             'seo_description_es' => ['nullable', 'string', 'max:300'],
             'seo_description_en' => ['nullable', 'string', 'max:300'],
+            'seo_keywords_es'    => ['nullable', 'string', 'max:255'],
+            'seo_keywords_en'    => ['nullable', 'string', 'max:255'],
             'og_image'           => ['nullable', 'string', 'max:500'],
         ]);
         $data['active'] = $request->boolean('active');
         $data['noindex'] = $request->boolean('noindex');
         $data['blocks'] = $this->bloquesLimpios($request->input('blocks'));
+        foreach (['seo_keywords_es', 'seo_keywords_en'] as $k) {
+            $data[$k] = implode(', ', \App\Support\Seo::listaKeywords($data[$k] ?? '')) ?: null;
+        }
 
         return $data;
     }

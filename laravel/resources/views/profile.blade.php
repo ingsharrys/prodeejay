@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('messages.my_profile') . ' — Prodeejay')
+@section('title', __('messages.my_profile'))
 
 @section('content')
 <div class="container">

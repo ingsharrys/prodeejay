@@ -16,6 +16,8 @@ class HomeController extends Controller
         if ($homeId > 0) {
             $pagina = \App\Models\Page::where('id', $homeId)->where('active', true)->first();
             if ($pagina) {
+                \App\Support\Seo::actual()->seccion('inicio');
+
                 return view('pages.show', ['page' => $pagina]);
             }
         }

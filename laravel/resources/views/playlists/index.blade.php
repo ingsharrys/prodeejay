@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Playlists — Prodeejay Remix')
+@php \App\Support\Seo::actual()->seccion('playlists'); @endphp
+@section('title', 'Playlists')
 
 @section('content')
 <div class="container">

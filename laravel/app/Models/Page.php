@@ -12,7 +12,8 @@ class Page extends Model
 
     protected $fillable = [
         'slug', 'title_es', 'title_en', 'content_es', 'content_en', 'blocks', 'active',
-        'seo_title_es', 'seo_title_en', 'seo_description_es', 'seo_description_en', 'og_image', 'noindex',
+        'seo_title_es', 'seo_title_en', 'seo_description_es', 'seo_description_en',
+        'seo_keywords_es', 'seo_keywords_en', 'og_image', 'noindex',
     ];
 
     protected function casts(): array
@@ -41,6 +42,16 @@ class Page extends Model
     }
 
     /** Título en el idioma actual (con respaldo al español). */
+    /** Palabras clave SEO en el idioma actual (con respaldo al español). */
+    public function seoKeywords(): string
+    {
+        if (app()->getLocale() === 'en' && $this->seo_keywords_en) {
+            return (string) $this->seo_keywords_en;
+        }
+
+        return (string) ($this->seo_keywords_es ?? '');
+    }
+
     public function title(): string
     {
         return (app()->getLocale() === 'en' && $this->title_en) ? $this->title_en : $this->title_es;

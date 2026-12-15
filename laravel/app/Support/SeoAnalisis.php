@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Page;
+use Illuminate\Support\Str;
 
 /**
  * Medidor SEO de una página, al estilo de los plugins profesionales:
@@ -87,7 +88,16 @@ class SeoAnalisis
             $checks[] = ['mal', 'La página está vacía: añade bloques con contenido.', 15];
         }
 
-        // 6. Imágenes con texto alternativo (peso 10)
+        // 6. Palabra clave principal (peso 15)
+        $checks[] = self::checkKeyword(
+            (string) $page->seo_keywords_es,
+            $titulo,
+            $desc,
+            $texto . ' ' . $page->title_es,
+            $slug
+        );
+
+        // 7. Imágenes con texto alternativo (peso 10)
         $imgs = 0;
         $sinAlt = 0;
         foreach ($bloques as $b) {
@@ -112,7 +122,7 @@ class SeoAnalisis
             $checks[] = ['medio', "{$sinAlt} de {$imgs} imágenes no tienen texto alternativo. Complétalo: ayuda al SEO y a la accesibilidad.", 10];
         }
 
-        // 7. Traducción al inglés (peso 10)
+        // 8. Traducción al inglés (peso 10)
         $hayEn = trim((string) $page->title_en) !== '' || trim((string) $page->seo_title_en) !== '' || trim((string) $page->seo_description_en) !== '';
         foreach ($bloques as $b) {
             foreach ($b as $k => $v) {
@@ -126,7 +136,7 @@ class SeoAnalisis
             ? ['ok', 'La página tiene traducción al inglés.', 10]
             : ['medio', 'Sin traducción al inglés: complétala para posicionar también en búsquedas en inglés.', 10];
 
-        // 8. Indexable (peso 10)
+        // 9. Indexable (peso 10)
         if ($page->active && ! $page->noindex) {
             $checks[] = ['ok', 'La página está publicada y Google puede indexarla.', 10];
         } elseif (! $page->active) {
@@ -135,14 +145,87 @@ class SeoAnalisis
             $checks[] = ['medio', 'La página tiene "noindex": Google no la mostrará en resultados (quítalo si quieres posicionarla).', 10];
         }
 
-        $puntos = 0;
+        return self::resultado($checks);
+    }
+
+    /**
+     * Medidor para las secciones fijas (música, DJs, planes…): título,
+     * descripción y palabra clave principal.
+     *
+     * @return array{puntos: int, checks: array<int, array{estado: string, texto: string}>}
+     */
+    public static function basico(string $titulo, string $desc, string $keywords, bool $descGeneral = false): array
+    {
+        $checks = [];
+        $lenTitulo = mb_strlen(trim($titulo));
+        $checks[] = $lenTitulo >= 30 && $lenTitulo <= 60
+            ? ['ok', "El título tiene {$lenTitulo} caracteres (ideal: 30–60).", 30]
+            : ['medio', "El título tiene {$lenTitulo} caracteres; lo ideal es entre 30 y 60.", 30];
+
+        $lenDesc = mb_strlen(trim($desc));
+        if ($descGeneral) {
+            $checks[] = ['medio', 'Usa la descripción general del sitio. Escribe una propia para esta sección: Google prefiere descripciones distintas en cada página.', 30];
+        } elseif ($lenDesc >= 50 && $lenDesc <= 160) {
+            $checks[] = ['ok', "La meta descripción tiene {$lenDesc} caracteres (ideal: 50–160).", 30];
+        } elseif ($lenDesc > 0) {
+            $checks[] = ['medio', "La meta descripción tiene {$lenDesc} caracteres; lo ideal es entre 50 y 160.", 30];
+        } else {
+            $checks[] = ['mal', 'Falta la meta descripción: escribe el texto que Google mostrará bajo el título.', 30];
+        }
+
+        $checks[] = self::checkKeyword($keywords, $titulo, $desc, null, null, 40);
+
+        return self::resultado($checks);
+    }
+
+    /** Revisa dónde aparece la palabra clave principal (la primera de la lista). */
+    private static function checkKeyword(string $keywords, string $titulo, string $desc, ?string $contenido, ?string $slug, int $peso = 15): array
+    {
+        $lista = Seo::listaKeywords($keywords);
+        if (! $lista) {
+            return ['mal', 'Sin palabras clave: escribe la búsqueda por la que quieres aparecer en Google (p. ej. "música para DJs"). La primera será la palabra clave principal.', $peso];
+        }
+
+        $kw = $lista[0];
+        $norm = fn (string $t) => mb_strtolower(Str::ascii($t));
+        $donde = [
+            'el título'      => str_contains($norm($titulo), $norm($kw)),
+            'la descripción' => str_contains($norm($desc), $norm($kw)),
+        ];
+        if (null !== $slug) {
+            $donde['la URL'] = str_contains($slug, Str::slug($kw));
+        }
+        if (null !== $contenido) {
+            $donde['el contenido'] = str_contains($norm($contenido), $norm($kw));
+        }
+        $si = array_keys(array_filter($donde));
+        $no = array_keys(array_filter($donde, fn ($v) => ! $v));
+
+        if ($donde['el título'] && $donde['la descripción']) {
+            $extra = $no ? ' Mejor aún si también está en ' . implode(' y ', $no) . '.' : '';
+
+            return ['ok', "La palabra clave principal «{$kw}» aparece en " . implode(', ', $si) . '.' . $extra, $peso];
+        }
+        if ($si) {
+            return ['medio', "La palabra clave principal «{$kw}» aparece en " . implode(', ', $si) . ', pero falta en ' . implode(' y ', $no) . '. Inclúyela al menos en el título y la descripción.', $peso];
+        }
+
+        return ['mal', "La palabra clave principal «{$kw}» no aparece en el título ni en la descripción. Úsala de forma natural en ambos.", $peso];
+    }
+
+    /** Convierte las revisiones ponderadas en un puntaje de 0 a 100. */
+    private static function resultado(array $checks): array
+    {
+        $total = 0;
+        $puntos = 0.0;
         $lista = [];
         foreach ($checks as [$estado, $textoCheck, $peso]) {
-            $puntos += (int) round($peso * ('ok' === $estado ? 1 : ('medio' === $estado ? 0.5 : 0)));
+            $total += $peso;
+            $puntos += $peso * ('ok' === $estado ? 1 : ('medio' === $estado ? 0.5 : 0));
             $lista[] = ['estado' => $estado, 'texto' => $textoCheck];
         }
 
-        return ['puntos' => min(100, $puntos), 'checks' => $lista];
+        return ['puntos' => $total ? (int) round($puntos * 100 / $total) : 0, 'checks' => $lista];
     }
 
     /** Color del medidor según el puntaje. */

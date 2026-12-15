@@ -1,5 +1,6 @@
 @extends('layouts.app')
 
+@php \App\Support\Seo::actual()->seccion('inicio'); @endphp
 @section('title', 'Prodeejay Remix — ' . __('messages.hero_title'))
 @section('meta_description', __('messages.hero_text'))
 

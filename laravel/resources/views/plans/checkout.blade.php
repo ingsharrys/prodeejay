@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('messages.sub_checkout', ['plan' => $plan->name]) . ' — Prodeejay Remix')
+@section('title', __('messages.sub_checkout', ['plan' => $plan->name]))
 
 @section('content')
 <div class="container">

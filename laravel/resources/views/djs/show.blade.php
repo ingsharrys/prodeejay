@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', $dj->name . ' — Prodeejay Remix')
+@php \App\Support\Seo::actual()->seccion('dj', ['nombre' => $dj->name], $dj->image_url ?: null); @endphp
+@section('title', $dj->name)
 @section('meta_description', $dj->bio ?: $dj->name)
 
 @section('content')

@@ -9,7 +9,8 @@
     $titulo = $titulos[$type ?? ''] ?? __('messages.new_releases');
 @endphp
 
-@section('title', $titulo . ' — Prodeejay Remix')
+@php \App\Support\Seo::actual()->seccion(['pack' => 'packs', 'video' => 'videos', 'set' => 'sets'][$type ?? ''] ?? 'musica'); @endphp
+@section('title', $titulo)
 
 @section('content')
 <div class="container">

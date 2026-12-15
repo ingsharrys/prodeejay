@@ -18,6 +18,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Textos editados en el administrador encima de los archivos de idioma.
         $this->app->extend('translation.loader', fn ($cargador) => new \App\Translation\CargadorConTextos($cargador));
+
+        // SEO de la respuesta en curso (las vistas lo completan y el layout lo imprime).
+        $this->app->scoped(\App\Support\Seo::class);
     }
 
     /**

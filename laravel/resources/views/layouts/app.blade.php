@@ -3,28 +3,50 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', config('app.name', 'Prodeejay Remix'))</title>
+    @php
+        $seo = \App\Support\Seo::actual();
+        $seoTitulo = $seo->titulo(html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $seoDesc = $seo->descripcion(html_entity_decode(trim($__env->yieldContent('meta_description')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $seoKeywords = $seo->keywords(html_entity_decode(trim($__env->yieldContent('meta_keywords')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $seoImagen = $seo->imagen();
+        $seoAjustes = \App\Support\Seo::ajustes();
+        $ajustesSeo = \Illuminate\Support\Facades\Schema::hasTable('settings') ? [
+            'ga'  => \App\Models\Setting::get('ga4_id'),
+            'gsc' => \App\Models\Setting::get('gsc_verification'),
+        ] : ['ga' => null, 'gsc' => null];
+    @endphp
+    <title>{{ $seoTitulo }}</title>
     <link rel="icon" type="image/png" href="{{ asset('img/icono.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('img/icono.png') }}">
-    @php
-        $ajustesSeo = \Illuminate\Support\Facades\Schema::hasTable('settings') ? [
-            'ga'   => \App\Models\Setting::get('ga4_id'),
-            'gsc'  => \App\Models\Setting::get('gsc_verification'),
-            'desc' => \App\Models\Setting::get(app()->getLocale() === 'en' ? 'seo_desc_en' : 'seo_desc_es'),
-        ] : ['ga' => null, 'gsc' => null, 'desc' => null];
-    @endphp
-    @hasSection('meta_description')
-        <meta name="description" content="@yield('meta_description')">
-    @elseif (!empty($ajustesSeo['desc']))
-        <meta name="description" content="{{ $ajustesSeo['desc'] }}">
+    @if ($seoDesc !== '')
+        <meta name="description" content="{{ $seoDesc }}">
     @endif
+    @if ($seoKeywords !== '')
+        <meta name="keywords" content="{{ $seoKeywords }}">
+    @endif
+    <meta name="robots" content="{{ $seo->robots() }}">
     @if (!empty($ajustesSeo['gsc']))
         <meta name="google-site-verification" content="{{ $ajustesSeo['gsc'] }}">
     @endif
     <link rel="canonical" href="{{ url()->current() }}">
-    <meta property="og:title" content="@yield('title', config('app.name', 'Prodeejay Remix'))">
+    <meta property="og:site_name" content="{{ $seoAjustes['sitio'] }}">
+    <meta property="og:title" content="{{ $seoTitulo }}">
+    @if ($seoDesc !== '')
+        <meta property="og:description" content="{{ $seoDesc }}">
+    @endif
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ $seoImagen }}">
+    <meta property="og:locale" content="{{ $seo->ogLocale() }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $seoTitulo }}">
+    @if ($seoDesc !== '')
+        <meta name="twitter:description" content="{{ $seoDesc }}">
+    @endif
+    <meta name="twitter:image" content="{{ $seoImagen }}">
+    @if ($jsonLd = $seo->jsonLd())
+        <script type="application/ld+json">{!! $jsonLd !!}</script>
+    @endif
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     @stack('head')

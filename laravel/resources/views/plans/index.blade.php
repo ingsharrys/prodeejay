@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', __('messages.membership_plans') . ' — Prodeejay Remix')
+@php \App\Support\Seo::actual()->seccion('planes'); @endphp
+@section('title', __('messages.membership_plans'))
 
 @section('content')
 <div class="container">
