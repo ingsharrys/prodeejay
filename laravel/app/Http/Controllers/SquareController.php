@@ -53,6 +53,9 @@ class SquareController extends Controller
         $nombre = $order->esSuscripcion()
             ? 'Prodeejay Remix — Suscripción ' . ($order->plan?->name ?? '') . ' × ' . $order->plan_months . ' mes(es)'
             : 'Prodeejay Remix — ' . $order->items()->count() . ' track(s)';
+        if ($order->coupon_code) {
+            $nombre .= ' · bono ' . $order->coupon_code;
+        }
         if ((float) $order->tax_amount > 0) {
             $nombre .= ' (incluye impuesto)';
         }

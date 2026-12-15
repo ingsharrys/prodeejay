@@ -41,11 +41,17 @@ class CheckoutPageController extends Controller
             return redirect()->route('cart.index');
         }
 
+        $subtotal = round((float) $tracks->sum('price'), 2);
+        [$bono, $descuento, $bonoError] = $this->bono($request, $subtotal, $tracks);
+
         return view('cart.checkout', [
-            'tracks'   => $tracks,
-            'subtotal' => (float) $tracks->sum('price'),
-            'metodos'  => self::metodos(),
-            'user'     => $request->user(),
+            'bonoError' => $bonoError,
+            'tracks'    => $tracks,
+            'subtotal'  => $subtotal,
+            'metodos'   => self::metodos(),
+            'user'      => $request->user(),
+            'bono'      => $bono,
+            'descuento' => $descuento,
         ]);
     }
 
@@ -68,11 +74,15 @@ class CheckoutPageController extends Controller
             return redirect()->route('cart.index');
         }
 
-        // Cálculo contable: subtotal + impuesto del método = total.
+        // Cálculo contable: subtotal − bono + impuesto del método = total.
         $subtotal = round((float) $tracks->sum('price'), 2);
+        [$bono, $descuento, $bonoError] = $this->bono($request, $subtotal, $tracks);
+        if ($bonoError) {
+            return back()->withInput()->withErrors(['bono' => $bonoError]);
+        }
         $taxPct   = $metodos[$data['metodo']]['tax'];
-        $taxMonto = round($subtotal * $taxPct / 100, 2);
-        $total    = round($subtotal + $taxMonto, 2);
+        $taxMonto = round(($subtotal - $descuento) * $taxPct / 100, 2);
+        $total    = round($subtotal - $descuento + $taxMonto, 2);
 
         $order = Order::create([
             'user_id'          => $request->user()->id,
@@ -88,6 +98,9 @@ class CheckoutPageController extends Controller
             'customer_email'   => $data['email'],
             'customer_phone'   => $data['telefono'] ?? null,
             'customer_country' => $data['pais'] ?? null,
+            'coupon_id'        => $bono?->id,
+            'coupon_code'      => $bono?->code,
+            'discount_amount'  => $descuento,
         ]);
         foreach ($tracks as $track) {
             $order->items()->create([
@@ -95,6 +108,11 @@ class CheckoutPageController extends Controller
                 'name'     => $track->title,
                 'price'    => $track->price,
             ]);
+        }
+
+        // Si el bono cubre todo, se confirma sin pasar por la pasarela.
+        if ($gratis = BonoController::confirmarGratis($order, $request)) {
+            return $gratis;
         }
 
         // Despachar al proveedor elegido.
@@ -111,5 +129,27 @@ class CheckoutPageController extends Controller
         }
 
         return redirect()->away($url);
+    }
+
+    /**
+     * Bono de la sesión para esta compra: [bono, descuento, error]. Si ya
+     * no sirve se quita de la sesión y se devuelve el motivo.
+     */
+    private function bono(Request $request, float $subtotal, $tracks): array
+    {
+        $codigo = $request->session()->get('bono');
+        if (! $codigo) {
+            return [null, 0.0, null];
+        }
+        [$bono, $descuento, $error] = \App\Models\Coupon::resolver(
+            $codigo, $request->user(), 'canciones', $subtotal, $tracks->map(fn ($t) => [(float) $t->price, 1])->all()
+        );
+        if ($error || $descuento <= 0) {
+            $request->session()->forget('bono');
+
+            return [null, 0.0, $error ?: __('messages.bono_no_discount')];
+        }
+
+        return [$bono, $descuento, null];
     }
 }

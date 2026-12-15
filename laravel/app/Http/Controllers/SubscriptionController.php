@@ -43,11 +43,25 @@ class SubscriptionController extends Controller
             return redirect()->route('plans')->withErrors(['plan' => __('messages.sub_payments_off')]);
         }
 
+        // Bono de la sesión: se valida aquí y el descuento se recalcula en
+        // el navegador según los meses elegidos (y de nuevo al pagar).
+        $bono = null;
+        $bonoError = null;
+        if ($codigo = $request->session()->get('bono')) {
+            $meses = (int) old('meses', 1);
+            [$bono, $desc, $bonoError] = \App\Models\Coupon::resolver($codigo, $user, 'planes', (float) $plan->price * $meses, [[(float) $plan->price, $meses]]);
+            if (! $bono) {
+                $request->session()->forget('bono');
+            }
+        }
+
         return view('plans.checkout', [
-            'plan'    => $plan,
-            'metodos' => $metodos,
-            'user'    => $user,
-            'meses'   => self::MESES,
+            'plan'      => $plan,
+            'metodos'   => $metodos,
+            'user'      => $user,
+            'meses'     => self::MESES,
+            'bono'      => $bono,
+            'bonoError' => $bonoError,
         ]);
     }
 
@@ -69,8 +83,18 @@ class SubscriptionController extends Controller
 
         $mesesPlan = (int) $data['meses'];
         $subtotal  = round((float) $plan->price * $mesesPlan, 2);
+
+        [$bono, $descuento, $bonoError] = \App\Models\Coupon::resolver(
+            $request->session()->get('bono'), $request->user(), 'planes', $subtotal, [[(float) $plan->price, $mesesPlan]]
+        );
+        if ($bonoError) {
+            $request->session()->forget('bono');
+
+            return back()->withInput()->withErrors(['bono' => $bonoError]);
+        }
+
         $taxPct    = $metodos[$data['metodo']]['tax'];
-        $taxMonto  = round($subtotal * $taxPct / 100, 2);
+        $taxMonto  = round(($subtotal - $descuento) * $taxPct / 100, 2);
 
         $order = Order::create([
             'user_id'          => $request->user()->id,
@@ -80,7 +104,7 @@ class SubscriptionController extends Controller
             'subtotal'         => $subtotal,
             'tax_pct'          => $taxPct,
             'tax_amount'       => $taxMonto,
-            'total'            => round($subtotal + $taxMonto, 2),
+            'total'            => round($subtotal - $descuento + $taxMonto, 2),
             'currency'         => 'usd',
             'payment_method'   => $data['metodo'],
             'payment_title'    => $metodos[$data['metodo']]['titulo'],
@@ -88,7 +112,14 @@ class SubscriptionController extends Controller
             'customer_email'   => $data['email'],
             'customer_phone'   => $data['telefono'] ?? null,
             'customer_country' => $data['pais'] ?? null,
+            'coupon_id'        => $bono?->id,
+            'coupon_code'      => $bono?->code,
+            'discount_amount'  => $descuento,
         ]);
+
+        if ($gratis = BonoController::confirmarGratis($order, $request)) {
+            return $gratis;
+        }
 
         $url = match ($data['metodo']) {
             'square' => app(SquareController::class)->iniciar($order),

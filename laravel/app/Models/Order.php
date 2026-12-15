@@ -14,7 +14,7 @@ class Order extends Model
         'payment_method', 'paypal_order_id', 'square_order_id', 'store_transaction_id',
         'customer_name', 'customer_email', 'payment_title',
         'subtotal', 'tax_pct', 'tax_amount', 'customer_phone', 'customer_country', 'customer_address',
-        'plan_id', 'plan_months',
+        'plan_id', 'plan_months', 'coupon_id', 'coupon_code', 'discount_amount',
     ];
 
     protected function casts(): array
@@ -38,6 +38,11 @@ class Order extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     /** ¿Es un pedido de suscripción (y no de compra de canciones)? */

@@ -99,6 +99,14 @@
         <div class="ped-total">{{ $dinero($order->total) }} <span style="font-size:13px;color:#8a8a8a;font-weight:600;">{{ strtoupper($order->currency ?? 'usd') }}</span></div>
         <div class="ped-fila" style="margin-top:8px;"><span>Método</span><span>{{ $order->payment_title ?? ucfirst($order->payment_method ?? '—') }}</span></div>
         <div class="ped-fila"><span>Subtotal</span><span>{{ $dinero($order->subtotal ?? $order->total) }}</span></div>
+        @if ((float) $order->discount_amount > 0 || $order->coupon_code)
+            <div class="ped-fila"><span>Bono</span><span style="color:#1db954;">
+                @if ($order->coupon)
+                    <a href="{{ route('admin.coupons.edit', $order->coupon) }}" style="color:#1db954;">{{ $order->coupon_code }}</a>
+                @else {{ $order->coupon_code }} @endif
+                · −{{ $dinero($order->discount_amount) }}
+            </span></div>
+        @endif
         <div class="ped-fila"><span>Impuesto</span><span>
             @if ((float) $order->tax_amount > 0)
                 {{ $dinero($order->tax_amount) }} ({{ rtrim(rtrim(number_format((float) $order->tax_pct, 3), '0'), '.') }}%)

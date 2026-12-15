@@ -62,10 +62,18 @@
                     </div>
                 @endforeach
 
+                @include('cart._bono')
+
                 <div style="display:flex;justify-content:space-between;padding:14px 0 4px;color:#b3b3b3;font-size:14px;">
                     <span>{{ __('messages.subtotal') }}</span>
                     <span>$<span id="coSubtotal">{{ number_format($subtotal, 2) }}</span></span>
                 </div>
+                @if ($bono)
+                    <div style="display:flex;justify-content:space-between;padding:4px 0;color:#1db954;font-size:14px;">
+                        <span>{{ __('messages.bono_discount') }} ({{ $bono->code }})</span>
+                        <span>−$<span id="coDesc">{{ number_format($descuento, 2) }}</span></span>
+                    </div>
+                @endif
                 <div style="display:flex;justify-content:space-between;padding:4px 0;color:#b3b3b3;font-size:14px;">
                     <span>{{ __('messages.tax') }} (<span id="coTaxPct">0</span>%)</span>
                     <span>$<span id="coTax">0.00</span></span>
@@ -89,12 +97,11 @@
 
 <script>
 (function () {
-    var subtotal = {{ json_encode(round($subtotal, 2)) }};
+    var subtotal = {{ json_encode(round($subtotal - $descuento, 2)) }};
     function actualizar() {
         var sel = document.querySelector('input[name=metodo]:checked');
         var pct = sel ? parseFloat(sel.dataset.tax || 0) : 0;
-        var tax = Math.round(subtotal * pct) / 100;
-        tax = Math.round(subtotal * pct / 100 * 100) / 100;
+        var tax = Math.round(subtotal * pct / 100 * 100) / 100;
         document.getElementById('coTaxPct').textContent = pct;
         document.getElementById('coTax').textContent = tax.toFixed(2);
         document.getElementById('coTotal').textContent = (subtotal + tax).toFixed(2);

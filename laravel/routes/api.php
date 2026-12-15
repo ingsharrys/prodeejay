@@ -36,6 +36,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/comprar', [PurchaseApiController::class, 'comprar']);
     Route::post('/suscribirme', [PurchaseApiController::class, 'suscribirme']);
+    Route::post('/bono', [PurchaseApiController::class, 'validarBono']);
     Route::get('/pedidos/{order}', [PurchaseApiController::class, 'pedido']);
     Route::get('/descargar/{track:id}', [PurchaseApiController::class, 'descargar']);
     Route::get('/mi-musica', [LibraryApiController::class, 'index']);

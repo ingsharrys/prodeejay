@@ -48,6 +48,26 @@
         @endif
     </section>
 
+    @if ($bonos->isNotEmpty())
+        <section class="bloque">
+            <h2><i class="fas fa-ticket" style="color:#1db954;"></i> {{ __('messages.my_bonos') }}</h2>
+            <p style="color:#8a8a8a;font-size:13px;margin:-4px 0 12px;">{{ __('messages.my_bonos_hint') }}</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">
+                @foreach ($bonos as $b)
+                    <div style="border:1px dashed #1db954;border-radius:12px;padding:14px 16px;background:rgba(29,185,84,.07);">
+                        <div style="font-size:18px;font-weight:800;letter-spacing:.06em;color:#fff;">{{ $b->code }}</div>
+                        <div style="color:#1db954;font-weight:700;font-size:14px;margin-top:2px;">{{ $b->resumen() }}</div>
+                        <div style="color:#b3b3b3;font-size:12px;margin-top:6px;">
+                            {{ $b->applies_to === 'canciones' ? __('messages.bono_songs') : ($b->applies_to === 'planes' ? __('messages.bono_plans') : __('messages.bono_all')) }}
+                            @if ($b->expires_at) · {{ __('messages.bono_valid_until', ['date' => $b->expires_at->format('d-m-Y')]) }} @endif
+                        </div>
+                        @if ($b->description)<div style="color:#8a8a8a;font-size:12px;margin-top:4px;">{{ $b->description }}</div>@endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <section class="bloque">
         <h2>{{ __('messages.my_purchases') }}</h2>
         @if ($compras->isEmpty())

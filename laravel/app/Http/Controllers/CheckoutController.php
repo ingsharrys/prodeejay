@@ -37,6 +37,18 @@ class CheckoutController extends Controller
             'quantity' => (int) $item->quantity,
         ])->all();
 
+        // Con bono, una sola línea con el valor ya descontado.
+        if ((float) $order->discount_amount > 0) {
+            $lineas = [[
+                'price_data' => [
+                    'currency'     => $moneda,
+                    'unit_amount'  => (int) round(((float) $order->subtotal - (float) $order->discount_amount) * 100),
+                    'product_data' => ['name' => 'Pedido #' . $order->id . ' (bono ' . $order->coupon_code . ')'],
+                ],
+                'quantity' => 1,
+            ]];
+        }
+
         if ((float) $order->tax_amount > 0) {
             $lineas[] = [
                 'price_data' => [
