@@ -109,6 +109,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::delete('/playlists/{playlist}/tracks/{track}', [\App\Http\Controllers\Admin\PlaylistAdminController::class, 'removeTrack'])->name('admin.playlists.remove');
 
     Route::get('/pedidos', [\App\Http\Controllers\Admin\OrderAdminController::class, 'index'])->name('admin.orders');
+    Route::get('/pedidos/{order}', [\App\Http\Controllers\Admin\OrderAdminController::class, 'show'])->whereNumber('order')->name('admin.orders.show');
 
     Route::get('/impuestos', [\App\Http\Controllers\Admin\TaxAdminController::class, 'index'])->name('admin.taxes');
     Route::put('/impuestos', [\App\Http\Controllers\Admin\TaxAdminController::class, 'update'])->name('admin.taxes.update');

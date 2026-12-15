@@ -4,6 +4,10 @@
 @section('titulo_pagina', 'Pedidos')
 
 @section('content')
+<style>
+    .btn-ver { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; border:1px solid #1db954; color:#1db954; border-radius:99px; padding:6px 14px; font-size:13px; font-weight:700; text-decoration:none; }
+    .btn-ver:hover { background:#1db954; color:#000; }
+</style>
 <form class="controles" method="get" style="padding-top:0;align-items:flex-end;">
     <div>
         <label style="color:#b3b3b3;font-size:12px;display:block;margin-bottom:4px;">Desde</label>
@@ -19,7 +23,7 @@
 
 <table class="tabla" style="margin-top:18px;">
     <thead>
-        <tr><th>Fecha</th><th>Cliente</th><th>Artículos</th><th>Método de pago</th><th class="num">Subtotal</th><th class="num">Impuesto</th><th class="num">Total</th><th>Estado</th></tr>
+        <tr><th>Fecha</th><th>Cliente</th><th>Artículos</th><th>Método de pago</th><th class="num">Subtotal</th><th class="num">Impuesto</th><th class="num">Total</th><th>Estado</th><th></th></tr>
     </thead>
     <tbody>
         @forelse ($orders as $order)
@@ -62,9 +66,12 @@
                         <span style="color:#b3b3b3;">● {{ $order->status }}</span>
                     @endif
                 </td>
+                <td>
+                    <a href="{{ route('admin.orders.show', $order) }}" class="btn-ver" title="Ver el detalle del pedido"><i class="fas fa-eye"></i> Ver</a>
+                </td>
             </tr>
         @empty
-            <tr><td colspan="8">No hay pedidos con esos filtros.</td></tr>
+            <tr><td colspan="9">No hay pedidos con esos filtros.</td></tr>
         @endforelse
     </tbody>
 </table>

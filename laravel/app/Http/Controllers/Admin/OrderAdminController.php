@@ -36,4 +36,35 @@ class OrderAdminController extends Controller
 
         return view('admin.orders.index', compact('orders', 'desde', 'hasta', 'busca'));
     }
+
+    /** Detalle de un pedido: cliente, pago y artículos. */
+    public function show(Order $order)
+    {
+        $order->load(['items.track.dj', 'items.track.genre', 'user', 'plan']);
+        $user = $order->user;
+
+        $cliente = null;
+        if ($user) {
+            $pagados = $user->orders()->where('status', 'paid');
+            $cliente = [
+                'pedidos' => (clone $pagados)->count(),
+                'gastado' => (float) (clone $pagados)->sum('total'),
+                'primera' => (clone $pagados)->min('paid_at'),
+                'descargas' => $user->downloads()->count(),
+                'plan' => $user->currentPlan(),
+            ];
+        }
+
+        // Referencias del pago en cada pasarela (solo las que tenga).
+        $referencias = array_filter([
+            'Square (pedido)' => $order->square_order_id,
+            'PayPal (orden)' => $order->paypal_order_id,
+            'Stripe (sesión)' => $order->stripe_session_id,
+            'Stripe (pago)' => $order->stripe_payment_intent,
+            'App Store / Google Play (transacción)' => $order->store_transaction_id,
+            'WooCommerce (pedido)' => $order->wp_order_id,
+        ]);
+
+        return view('admin.orders.show', compact('order', 'user', 'cliente', 'referencias'));
+    }
 }
