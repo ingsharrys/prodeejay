@@ -281,7 +281,8 @@ class Seo
             return null;
         }
         $a = self::ajustes();
-        $perfiles = array_values(array_filter(array_map('trim', array_map('strval', $a['social']))));
+        // WhatsApp no es un perfil público: no va en "sameAs".
+        $perfiles = array_values(array_filter(array_map('trim', array_map('strval', array_diff_key($a['social'], ['whatsapp' => 1])))));
         $org = [
             '@context' => 'https://schema.org',
             '@type'    => 'Organization',

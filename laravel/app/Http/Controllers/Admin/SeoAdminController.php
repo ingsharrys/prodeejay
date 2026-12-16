@@ -75,7 +75,7 @@ class SeoAdminController extends Controller
             'imagen'             => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'quitar_imagen'      => ['nullable'],
             'social'             => ['nullable', 'array'],
-            'social.*'           => ['nullable', 'url', 'max:300'],
+            'social.*'           => ['nullable', 'string', 'max:300'],
         ], [
             'seo_og_image.url' => 'La imagen al compartir debe ser una dirección completa (https://...).',
             'social.*.url'     => 'Los perfiles sociales deben ser direcciones completas (https://...).',
@@ -113,11 +113,23 @@ class SeoAdminController extends Controller
         Setting::set('seo_indexar', $request->boolean('seo_indexar') ? '1' : '0');
 
         $social = [];
-        foreach (['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'spotify', 'soundcloud'] as $red) {
+        foreach (['instagram', 'facebook', 'youtube', 'tiktok', 'facebook_perfil', 'whatsapp'] as $red) {
             $url = trim((string) ($data['social'][$red] ?? ''));
-            if ($url !== '') {
-                $social[$red] = $url;
+            if ($url === '') {
+                continue;
             }
+            // WhatsApp: acepta el número (con indicativo) o un enlace wa.me.
+            if ($red === 'whatsapp' && ! str_starts_with($url, 'http')) {
+                $digitos = preg_replace('/\D+/', '', $url);
+                if (strlen($digitos) < 8) {
+                    return back()->withErrors(['social.whatsapp' => 'Escribe el número de WhatsApp con indicativo del país, ej: +57 300 123 4567.'])->withInput();
+                }
+                $url = 'https://wa.me/' . $digitos;
+            }
+            if (! filter_var($url, FILTER_VALIDATE_URL)) {
+                return back()->withErrors(["social.{$red}" => 'Los perfiles sociales deben ser direcciones completas (https://...).'])->withInput();
+            }
+            $social[$red] = $url;
         }
         Setting::set('seo_social', json_encode($social, JSON_UNESCAPED_SLASHES));
 
