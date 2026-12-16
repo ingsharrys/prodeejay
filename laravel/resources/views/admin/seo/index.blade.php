@@ -9,12 +9,11 @@
     $dominio = preg_replace('#^https?://#', '', rtrim(url('/'), '/'));
     $redes = [
         'instagram' => ['Instagram', 'fab fa-instagram', 'https://instagram.com/tu_cuenta'],
-        'facebook' => ['Facebook', 'fab fa-facebook', 'https://facebook.com/tu_pagina'],
+        'facebook' => ['Facebook (página)', 'fab fa-facebook', 'https://facebook.com/tu_pagina'],
         'youtube' => ['YouTube', 'fab fa-youtube', 'https://youtube.com/@tu_canal'],
         'tiktok' => ['TikTok', 'fab fa-tiktok', 'https://tiktok.com/@tu_cuenta'],
-        'x' => ['X (Twitter)', 'fab fa-x-twitter', 'https://x.com/tu_cuenta'],
-        'spotify' => ['Spotify', 'fab fa-spotify', 'https://open.spotify.com/...'],
-        'soundcloud' => ['SoundCloud', 'fab fa-soundcloud', 'https://soundcloud.com/tu_cuenta'],
+        'facebook_perfil' => ['Facebook (perfil personal)', 'fab fa-facebook', 'https://facebook.com/tu.perfil'],
+        'whatsapp' => ['WhatsApp', 'fab fa-whatsapp', 'Número con indicativo, ej: +57 300 123 4567'],
     ];
 @endphp
 
@@ -159,7 +158,7 @@
             @foreach ($redes as $clave => [$nombre, $ico, $ej])
                 <div>
                     <label><i class="{{ $ico }}"></i> {{ $nombre }}</label>
-                    <input type="url" name="social[{{ $clave }}]" maxlength="300" value="{{ old('social.' . $clave, $ajustes['social'][$clave] ?? '') }}" placeholder="{{ $ej }}">
+                    <input type="{{ $clave === 'whatsapp' ? 'text' : 'url' }}" name="social[{{ $clave }}]" maxlength="300" value="{{ old('social.' . $clave, $ajustes['social'][$clave] ?? '') }}" placeholder="{{ $ej }}">
                 </div>
             @endforeach
         </div>
