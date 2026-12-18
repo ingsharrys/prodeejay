@@ -105,7 +105,7 @@
     const btn = document.getElementById('pvGenerar'), parar = document.getElementById('pvParar');
     const barra = document.getElementById('pvBarra'), log = document.getElementById('pvLog');
     if (!btn) return;
-    let corriendo = false, inicial = {{ (int) $previews['pendientes'] }}, hechos = 0;
+    let corriendo = false, inicial = {{ (int) $previews['pendientes'] }}, hechos = 0, fallos = 0;
     const fmt = n => Number(n).toLocaleString('es');
     const marca = {ok: '✔', omitido: '–', error: '✘'};
 
@@ -127,10 +127,11 @@
             const r = await fetch(@json(route('admin.tracks.previews.lote')), {
                 method: 'POST',
                 headers: {'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json', 'Content-Type': 'application/json'},
-                body: JSON.stringify({cantidad: 5}),
+                body: JSON.stringify({cantidad: 3}),
             });
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const j = await r.json();
+            fallos = 0;
             j.resultados.forEach(linea);
             hechos += j.resultados.length;
             document.getElementById('pvCon').textContent = fmt(j.total - j.sin);
@@ -146,7 +147,17 @@
                 terminar(j.pendientes > 0 ? 'Pausado. Quedan ' + fmt(j.pendientes) + '.' : '¡Listo! Ya no quedan previews por generar.');
             }
         } catch (e) {
-            terminar('Se interrumpió (' + e.message + '). Pulsa de nuevo para continuar donde quedó.');
+            // Una tanda cortada (servidor del archivo lento) no detiene todo: el
+            // track que tardó ya quedó marcado con error y se sigue con el resto.
+            fallos++;
+            if (corriendo && fallos <= 3) {
+                const d = document.createElement('div'); d.className = 'error';
+                d.textContent = '⟳ Una tanda se cortó (' + e.message + '); continuando…';
+                log.prepend(d);
+                setTimeout(lote, 3000);
+            } else {
+                terminar('Se interrumpió (' + e.message + '). Pulsa de nuevo para continuar donde quedó.');
+            }
         }
     }
 
@@ -158,7 +169,7 @@
     }
 
     btn.addEventListener('click', function () {
-        corriendo = true; hechos = 0;
+        corriendo = true; hechos = 0; fallos = 0;
         inicial = parseInt(document.getElementById('pvPend').textContent.replace(/\D/g, ''), 10) || inicial;
         btn.disabled = true; parar.style.display = '';
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando…';

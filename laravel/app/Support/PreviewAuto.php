@@ -29,6 +29,14 @@ class PreviewAuto
     /** @return array{estado: string, mensaje: string, url?: string} */
     public static function generar(Track $track): array
     {
+        // El intento se anota ANTES de empezar: si la petición se corta (el
+        // servidor del archivo tarda y Cloudflare o PHP la cortan), el lote no
+        // vuelve a trabarse en este track; queda como error para reintentar.
+        $track->forceFill([
+            'preview_auto_at'   => now(),
+            'preview_auto_info' => 'error: se interrumpió (el servidor del archivo tardó demasiado en responder)',
+        ])->saveQuietly();
+
         $resultado = self::intentar($track);
 
         $track->forceFill([
@@ -186,10 +194,15 @@ class PreviewAuto
             public function leer(int $desde, int $cantidad): string
             {
                 $hasta = $desde + $cantidad - 1;
-                $respuesta = Http::withHeaders([
-                    'Range'      => "bytes={$desde}-{$hasta}",
-                    'User-Agent' => 'Mozilla/5.0 (compatible; ProdeejayRemix-Preview/1.0)',
-                ])->connectTimeout(10)->timeout(60)->withOptions(['stream' => true])->get($this->url);
+                try {
+                    $respuesta = Http::withHeaders([
+                        'Range'      => "bytes={$desde}-{$hasta}",
+                        'User-Agent' => 'Mozilla/5.0 (compatible; ProdeejayRemix-Preview/1.0)',
+                    ])->connectTimeout(8)->timeout(25)->withOptions(['stream' => true])->get($this->url);
+                } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                    // Al leer por partes, PHP informa igual un servidor caído que uno lento.
+                    throw new RuntimeException('no se pudo conectar con el servidor del archivo o tardó más de 25 s en responder');
+                }
 
                 $estado = $respuesta->status();
                 if ($estado === 416) {
