@@ -141,6 +141,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/sitio', [\App\Http\Controllers\Admin\SiteAdminController::class, 'index'])->name('admin.site');
     Route::put('/sitio', [\App\Http\Controllers\Admin\SiteAdminController::class, 'update'])->name('admin.site.update');
 
+    // Equipo: administradores, editores, vendedores y analistas
+    Route::get('/equipo', [\App\Http\Controllers\Admin\UserAdminController::class, 'index'])->name('admin.users');
+    Route::get('/equipo/nuevo', [\App\Http\Controllers\Admin\UserAdminController::class, 'create'])->name('admin.users.create');
+    Route::post('/equipo', [\App\Http\Controllers\Admin\UserAdminController::class, 'store'])->name('admin.users.store');
+    Route::get('/equipo/{user}/editar', [\App\Http\Controllers\Admin\UserAdminController::class, 'edit'])->name('admin.users.edit');
+    Route::put('/equipo/{user}', [\App\Http\Controllers\Admin\UserAdminController::class, 'update'])->name('admin.users.update');
+    Route::delete('/equipo/{user}', [\App\Http\Controllers\Admin\UserAdminController::class, 'destroy'])->name('admin.users.destroy');
+
     // Bonos de descuento
     Route::get('/bonos', [\App\Http\Controllers\Admin\CouponAdminController::class, 'index'])->name('admin.coupons');
     Route::get('/bonos/nuevo', [\App\Http\Controllers\Admin\CouponAdminController::class, 'create'])->name('admin.coupons.create');
