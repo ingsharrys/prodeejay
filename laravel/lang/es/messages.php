@@ -174,4 +174,8 @@ return [
     'bono_songs'       => 'Canciones',
     'bono_plans'       => 'Planes',
     'bono_all'         => 'Canciones y planes',
+    'sub_not_available' => 'Este plan no está disponible para suscribirse en línea.',
+    'plan_banner'      => 'Tu plan :plan está activo: te quedan :quedan de :total descargas este mes.',
+    'plan_banner_vence' => 'Vence el :fecha.',
+    'plan_banner_agotado' => 'Ya usaste las :total descargas de tu plan :plan este mes. Se renuevan el :renueva; mientras tanto puedes comprar canciones sueltas.',
 ];

@@ -5,6 +5,27 @@
 
 @section('content')
 
+@php $planesGratis = $plans->filter(fn ($p) => $p->active && (float) $p->price <= 0); @endphp
+@if ($planesGratis->isNotEmpty())
+    <div class="alerta" style="margin-bottom:18px;line-height:1.6;">
+        <i class="fas fa-triangle-exclamation"></i>
+        <strong>{{ $planesGratis->pluck('name')->join(', ') }}</strong> {{ $planesGratis->count() === 1 ? 'tiene' : 'tienen' }} precio $0.
+        Los planes en $0 ya <strong>no se muestran ni se activan</strong> para los clientes (antes se activaban gratis al pulsar "Suscribirme").
+        Ponles su precio real para venderlos, o úsalos solo para asignarlos tú a mano.
+        Revisa abajo los suscriptores marcados como <strong>"sin pago"</strong>.
+        @php $conPlanGratis = $suscriptores->filter(fn ($u) => $u->plan_actual && (float) $u->plan_actual->price <= 0)->count(); @endphp
+        @if ($conPlanGratis > 0)
+            <form method="POST" action="{{ route('admin.subs.revoke-free') }}" style="margin:10px 0 0;"
+                  onsubmit="return confirm('¿Cancelar las {{ $conPlanGratis }} suscripciones activas de planes en $0? Incluye las que hayas asignado tú a mano con esos planes.');">
+                @csrf
+                <button class="btn-sec btn-sm" type="submit" style="border-color:#a33;color:#ffb4b4;">
+                    <i class="fas fa-ban"></i> Cancelar las {{ $conPlanGratis }} suscripción(es) de planes en $0
+                </button>
+            </form>
+        @endif
+    </div>
+@endif
+
 <h2 style="color:#fff;font-size:17px;margin:0 0 12px;">Tipos de suscripción</h2>
 <p style="color:#b3b3b3;font-size:13px;margin:0 0 14px;">
     Cada tipo define <strong>cuántas canciones puede descargar al mes</strong> el suscriptor. El contador se reinicia automáticamente cada mes.
@@ -50,7 +71,7 @@
     <form method="POST" action="{{ route('admin.subs.plan.store') }}" style="display:grid;grid-template-columns:1fr 120px 120px auto;gap:10px;align-items:end;">
         @csrf
         <div><label>Nombre</label><input type="text" name="name" placeholder="Ej: VIP" required></div>
-        <div><label>Precio/mes</label><input type="number" step="0.01" min="0" name="price" value="0" required></div>
+        <div><label>Precio/mes</label><input type="number" step="0.01" min="0" name="price" placeholder="9.99" required></div>
         <div><label>Descargas/mes</label><input type="number" min="1" name="downloads_per_month" value="100" required></div>
         <button class="btn" type="submit" style="margin:0;"><i class="fas fa-plus"></i> Crear</button>
     </form>
@@ -80,18 +101,30 @@
 <h2 style="color:#fff;font-size:17px;margin:0 0 12px;">Suscriptores activos ({{ $suscriptores->count() }})</h2>
 <table class="tabla">
     <thead>
-        <tr><th>Usuario</th><th>Plan</th><th class="num">Descargas usadas este mes</th><th>Vence</th><th></th></tr>
+        <tr><th>Usuario</th><th>Plan</th><th>Origen</th><th class="num">Descargas usadas este mes</th><th>Vence</th><th></th></tr>
     </thead>
     <tbody>
         @forelse ($suscriptores as $s)
             <tr>
                 <td><strong>{{ $s->name }}</strong><br><span style="color:#b3b3b3;font-size:12px;">{{ $s->email }}</span></td>
                 <td>{{ $s->plan_actual?->name ?? '—' }}</td>
+                <td style="font-size:12px;">
+                    @php
+                        $pagoPlan = $s->orders->where('status', 'paid')->where('plan_id', $s->plan_id)->sortByDesc('paid_at')->first();
+                    @endphp
+                    @if ($pagoPlan)
+                        <a href="{{ route('admin.orders.show', $pagoPlan) }}" style="color:#1db954;">Pagado · pedido #{{ $pagoPlan->id }}</a>
+                    @elseif ($s->subscription('default'))
+                        <span style="color:#1db954;">Stripe</span>
+                    @else
+                        <span style="color:#e8b433;" title="Asignado a mano por un administrador o activado gratis con un plan de $0">Sin pago (asignado o gratis)</span>
+                    @endif
+                </td>
                 <td class="num">{{ number_format($s->usadas) }} / {{ number_format($s->plan_actual?->downloads_per_month ?? 0) }}</td>
                 <td>
                     @if ($s->plan_expires_at)
                         {{ $s->plan_expires_at->format('d-m-Y') }}
-                        @if ($s->plan_expires_at->diffInDays(now()) <= 7 && $s->plan_expires_at->isFuture())
+                        @if ($s->plan_expires_at->isFuture() && now()->diffInDays($s->plan_expires_at) <= 7)
                             <span style="color:#e0a800;font-size:12px;">(pronto)</span>
                         @endif
                     @else
@@ -107,7 +140,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="5">Aún no hay suscriptores. Asigna el primero arriba.</td></tr>
+            <tr><td colspan="6">Aún no hay suscriptores. Asigna el primero arriba.</td></tr>
         @endforelse
     </tbody>
 </table>

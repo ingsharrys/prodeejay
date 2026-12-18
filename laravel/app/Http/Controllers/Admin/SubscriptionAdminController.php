@@ -95,6 +95,20 @@ class SubscriptionAdminController extends Controller
         return back()->with('status', "Suscripción asignada a {$user->email} hasta {$user->plan_expires_at->format('d-m-Y')}.");
     }
 
+    /**
+     * Cancela las suscripciones vigentes de planes con precio $0 (las que
+     * se activaban solas con un clic, sin pago).
+     */
+    public function revocarGratis()
+    {
+        $gratis = Plan::where('price', '<=', 0)->pluck('id');
+        $n = User::whereIn('plan_id', $gratis)
+            ->where(fn ($q) => $q->whereNull('plan_expires_at')->orWhere('plan_expires_at', '>', now()))
+            ->update(['plan_id' => null, 'plan_expires_at' => null]);
+
+        return back()->with('status', "{$n} suscripción(es) de planes en \$0 cancelada(s). Sus compras individuales no se tocan.");
+    }
+
     public function revoke(User $user)
     {
         $user->update(['plan_id' => null, 'plan_expires_at' => null]);

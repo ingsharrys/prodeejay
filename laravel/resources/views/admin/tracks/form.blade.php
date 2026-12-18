@@ -67,6 +67,18 @@
             <button type="button" class="mx-abrir" data-explorador="preview_url"><i class="fas fa-folder-open"></i> Elegir o subir en carpetas</button>
         </div>
         <p data-elegido-para="preview_url" style="display:none;color:#1db954;font-size:12px;margin:6px 0 0;"></p>
+        @if ($track->exists)
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px;">
+                <button type="button" class="mx-abrir" id="pvUno" style="margin:0;"><i class="fas fa-wand-magic-sparkles"></i> {{ \App\Support\PreviewAuto::esAutomatico($track->preview_url) ? 'Regenerar preview automático' : 'Generar preview automático' }}</button>
+                <span id="pvUnoMsg" style="font-size:12px;color:#9a9a9a;">Toma {{ config('musica.preview.segundos', 60) }} s del archivo completo (MP3) o {{ config('musica.preview.segundos_wav', 30) }} s (WAV).</span>
+            </div>
+            <audio id="pvUnoAudio" controls preload="none" style="width:100%;max-width:520px;margin:6px 0;{{ $track->preview_url ? '' : 'display:none;' }}" @if ($track->preview_url) src="{{ $track->preview_url }}" @endif></audio>
+            @if ($track->preview_auto_info && ! $track->preview_url)
+                <p style="color:#ff9b9b;font-size:12px;margin:4px 0 0;">Último intento automático: {{ $track->preview_auto_info }}</p>
+            @endif
+        @else
+            <p style="color:#777;font-size:12px;margin:6px 0 0;">Si lo dejas vacío, al guardar se genera un preview automático a partir del archivo completo (MP3/WAV).</p>
+        @endif
         <label style="color:#777;font-size:12px;">…o subir un preview corto directamente (MP3, máx. 50 MB)</label>
         <input type="file" name="preview_file" accept=".mp3,.wav,.ogg,.m4a" style="padding:8px;">
 
@@ -83,4 +95,43 @@
 </div>
 
 @include('admin.tracks._explorador')
+@if ($track->exists)
+<script>
+(function () {
+    const btn = document.getElementById('pvUno');
+    if (!btn) return;
+    const msg = document.getElementById('pvUnoMsg'), audio = document.getElementById('pvUnoAudio'), campo = document.getElementById('preview_url');
+    btn.addEventListener('click', async function () {
+        if (campo.value.trim() !== @json((string) $track->preview_url)) {
+            msg.style.color = '#e8b433';
+            msg.textContent = 'Guarda primero los cambios del preview o del archivo completo.';
+            return;
+        }
+        btn.disabled = true;
+        msg.style.color = '#9a9a9a';
+        msg.textContent = 'Generando… (puede tardar unos segundos si el archivo está en otro servidor)';
+        try {
+            const r = await fetch(@json(route('admin.tracks.preview', $track)), {
+                method: 'POST',
+                headers: {'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json'},
+            });
+            const j = await r.json();
+            if (j.estado === 'ok') {
+                campo.value = j.url;
+                audio.src = j.url; audio.style.display = '';
+                msg.style.color = '#1db954';
+                msg.textContent = '✔ ' + j.mensaje.charAt(0).toUpperCase() + j.mensaje.slice(1) + '. Ya quedó guardado.';
+            } else {
+                msg.style.color = '#ff9b9b';
+                msg.textContent = '✘ ' + (j.mensaje || 'No se pudo generar.');
+            }
+        } catch (e) {
+            msg.style.color = '#ff9b9b';
+            msg.textContent = '✘ Error de conexión: ' + e.message;
+        }
+        btn.disabled = false;
+    });
+})();
+</script>
+@endif
 @endsection

@@ -2,6 +2,10 @@
 @php
     // Se calculan una sola vez por página, no por fila.
     $planActivo = auth()->user()?->currentPlan();
+    // "Download" por plan solo mientras quede cupo este mes; sin cupo se
+    // vuelve a mostrar el precio para comprar la canción suelta.
+    $restantes = $planActivo ? (int) auth()->user()->downloadsRemaining() : 0;
+    $descargaPorPlan = $planActivo && $restantes > 0;
     $compradas = auth()->check()
         ? auth()->user()->orders()->where('status', 'paid')
             ->join('order_items', 'order_items.order_id', '=', 'orders.id')
@@ -9,6 +13,32 @@
         : collect();
     $carrito = session('cart', []);
 @endphp
+
+@if ($planActivo)
+    @once
+        @php
+            $vence = auth()->user()->plan_expires_at;
+            $renueva = now()->addMonthNoOverflow()->startOfMonth();
+        @endphp
+        <div class="plan-aviso{{ $restantes > 0 ? '' : ' agotado' }}">
+            <i class="fas {{ $restantes > 0 ? 'fa-crown' : 'fa-hourglass-half' }}"></i>
+            <span>
+                @if ($restantes > 0)
+                    {{ __('messages.plan_banner', ['plan' => $planActivo->name, 'quedan' => number_format($restantes), 'total' => number_format($planActivo->downloads_per_month)]) }}
+                    @if ($vence) {{ __('messages.plan_banner_vence', ['fecha' => $vence->format('d-m-Y')]) }} @endif
+                @else
+                    {{ __('messages.plan_banner_agotado', ['plan' => $planActivo->name, 'total' => number_format($planActivo->downloads_per_month), 'renueva' => $renueva->format('d-m-Y')]) }}
+                @endif
+            </span>
+        </div>
+        <style>
+            .plan-aviso{display:flex;gap:12px;align-items:center;background:rgba(29,185,84,.1);border:1px solid rgba(29,185,84,.45);color:#d7f5e1;border-radius:12px;padding:12px 16px;margin:6px 0 16px;font-size:14px;line-height:1.5}
+            .plan-aviso i{color:#1db954;font-size:18px}
+            .plan-aviso.agotado{background:rgba(232,180,51,.1);border-color:rgba(232,180,51,.5);color:#f5e6c4}
+            .plan-aviso.agotado i{color:#e8b433}
+        </style>
+    @endonce
+@endif
 
 <div class="tcab">
     <div></div>
@@ -51,7 +81,7 @@
         </div>
         <div class="tmeta c-bpm">{{ $track->bpm ?? 'N/A' }}</div>
         <div class="tprecio">
-            @if (auth()->check() && ($compradas->has($track->id) || $planActivo))
+            @if (auth()->check() && ($compradas->has($track->id) || $descargaPorPlan))
                 <a class="bcarrito" href="{{ route('download', $track) }}">
                     <i class="fas fa-download"></i> {{ __('messages.download') }}
                 </a>

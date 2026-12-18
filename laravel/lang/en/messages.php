@@ -174,4 +174,8 @@ return [
     'bono_songs'       => 'Songs',
     'bono_plans'       => 'Plans',
     'bono_all'         => 'Songs and plans',
+    'sub_not_available' => 'This plan is not available for online subscription.',
+    'plan_banner'      => 'Your :plan plan is active: you have :quedan of :total downloads left this month.',
+    'plan_banner_vence' => 'It expires on :fecha.',
+    'plan_banner_agotado' => 'You used all :total downloads of your :plan plan this month. They renew on :renueva; meanwhile you can buy single songs.',
 ];

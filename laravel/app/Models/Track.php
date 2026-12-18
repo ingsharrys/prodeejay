@@ -11,13 +11,14 @@ class Track extends Model
     protected $fillable = [
         'title', 'slug', 'type', 'dj_id', 'genre_id', 'artist', 'bpm',
         'preview_url', 'file_url', 'price', 'released_at', 'wp_product_id',
-        'wp_attributes', 'active',
+        'wp_attributes', 'active', 'preview_auto_at', 'preview_auto_info',
     ];
 
     protected function casts(): array
     {
         return [
-            'wp_attributes' => 'array',
+            'wp_attributes'   => 'array',
+            'preview_auto_at' => 'datetime',
             'released_at'   => 'date',
             'active'        => 'boolean',
             'price'         => 'decimal:2',

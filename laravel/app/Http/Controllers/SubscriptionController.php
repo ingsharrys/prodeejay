@@ -18,7 +18,7 @@ class SubscriptionController extends Controller
     public function plans(Request $request)
     {
         return view('plans.index', [
-            'plans'      => Plan::where('active', true)->orderBy('price')->get(),
+            'plans'      => Plan::vendibles()->orderBy('price')->get(),
             'planActual' => $request->user()?->currentPlan(),
         ]);
     }
@@ -26,17 +26,13 @@ class SubscriptionController extends Controller
     /** Checkout de la suscripción (datos de facturación + método de pago). */
     public function subscribe(Request $request, Plan $plan)
     {
-        abort_unless($plan->active, 404);
+        // Solo planes activos y con precio. Un plan de $0 ya no se activa
+        // con un clic (regalaba descargas): solo el administrador lo asigna.
+        if (! $plan->esVendible()) {
+            return redirect()->route('plans')->withErrors(['plan' => __('messages.sub_not_available')]);
+        }
 
         $user = $request->user();
-
-        // Planes gratuitos: se activan de inmediato, sin pago.
-        if ((float) $plan->price <= 0) {
-            $this->activar($user, $plan, 1);
-
-            return redirect()->route('account')
-                ->with('status', __('messages.sub_success', ['date' => $user->fresh()->plan_expires_at->format('d-m-Y')]));
-        }
 
         $metodos = CheckoutPageController::metodos();
         if (empty($metodos)) {
@@ -68,7 +64,9 @@ class SubscriptionController extends Controller
     /** Crea el pedido de suscripción y envía al proveedor de pago. */
     public function subscribeStore(Request $request, Plan $plan)
     {
-        abort_unless($plan->active, 404);
+        if (! $plan->esVendible()) {
+            return redirect()->route('plans')->withErrors(['plan' => __('messages.sub_not_available')]);
+        }
 
         $metodos = CheckoutPageController::metodos();
 
@@ -146,18 +144,5 @@ class SubscriptionController extends Controller
         }
 
         return $request->user()->redirectToBillingPortal(route('account'));
-    }
-
-    /** Activa o extiende un plan directamente (planes gratuitos). */
-    private function activar($user, Plan $plan, int $meses): void
-    {
-        $base = ($user->plan_id == $plan->id && $user->plan_expires_at?->isFuture())
-            ? $user->plan_expires_at
-            : now();
-
-        $user->update([
-            'plan_id'         => $plan->id,
-            'plan_expires_at' => $base->copy()->addMonths($meses),
-        ]);
     }
 }

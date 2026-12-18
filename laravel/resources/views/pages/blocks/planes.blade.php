@@ -1,7 +1,7 @@
 {{-- Bloque: planes de suscripción (datos en vivo) --}}
 @php
     use App\Models\Page;
-    $planesBloque = \App\Models\Plan::where('active', true)->orderBy('price')->get();
+    $planesBloque = \App\Models\Plan::vendibles()->orderBy('price')->get();
 @endphp
 @if ($planesBloque->isNotEmpty())
     <div class="container">
