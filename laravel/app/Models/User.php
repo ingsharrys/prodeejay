@@ -37,6 +37,18 @@ class User extends Authenticatable
         return $this->role === 'admin' || $this->is_admin;
     }
 
+    /** ¿Es parte del equipo (administrador, editor, vendedor o analista)? */
+    public function isStaff(): bool
+    {
+        return \App\Support\Permisos::rol($this) !== null;
+    }
+
+    /** Rol del equipo: admin, editor, vendedor, analista (o null). */
+    public function rolEquipo(): ?string
+    {
+        return \App\Support\Permisos::rol($this);
+    }
+
     public function isDj(): bool
     {
         return $this->role === 'dj' && $this->dj_id !== null;

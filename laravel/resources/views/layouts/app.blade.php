@@ -95,7 +95,7 @@
             <span class="n">{{ count(session('cart', [])) }}</span>
         </a>
         @auth
-            @if (auth()->user()->isAdmin())
+            @if (auth()->user()->isStaff())
                 <a class="item" href="{{ route('admin.dashboard') }}">{{ __('messages.admin') }}</a>
             @elseif (auth()->user()->isDj())
                 <a class="item" href="{{ route('dj.panel') }}">Mi panel DJ</a>

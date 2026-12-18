@@ -34,23 +34,39 @@
 <div class="adm">
     <aside class="adm-side">
         <div class="logo"><img src="{{ asset('img/logo-prodeejay.webp') }}" alt="Prodeejay Remix" style="height:46px;width:auto;display:block;"><span style="color:#666;font-size:11px;letter-spacing:1px;">ADMIN</span></div>
-        <a class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}" href="{{ route('admin.dashboard') }}"><i class="fas fa-gauge"></i> Dashboard</a>
-        <a class="{{ request()->routeIs('admin.reports*') ? 'on' : '' }}" href="{{ route('admin.reports') }}"><i class="fas fa-chart-line"></i> Reportes</a>
-        <a class="{{ request()->routeIs('admin.orders*') ? 'on' : '' }}" href="{{ route('admin.orders') }}"><i class="fas fa-receipt"></i> Pedidos</a>
-        <a class="{{ request()->routeIs('admin.tracks*') ? 'on' : '' }}" href="{{ route('admin.tracks') }}"><i class="fas fa-music"></i> Música</a>
-        <a class="{{ request()->routeIs('admin.djs*') ? 'on' : '' }}" href="{{ route('admin.djs') }}"><i class="fas fa-headphones"></i> DJs</a>
-        <a class="{{ request()->routeIs('admin.subs*') ? 'on' : '' }}" href="{{ route('admin.subs') }}"><i class="fas fa-id-card"></i> Suscripciones</a>
-        <a class="{{ request()->routeIs('admin.playlists*') ? 'on' : '' }}" href="{{ route('admin.playlists') }}"><i class="fas fa-list-ul"></i> Playlists</a>
-        <a class="{{ request()->routeIs('admin.genres*') ? 'on' : '' }}" href="{{ route('admin.genres') }}"><i class="fas fa-tags"></i> Géneros</a>
-        <a class="{{ request()->routeIs('admin.payments*') ? 'on' : '' }}" href="{{ route('admin.payments') }}"><i class="fas fa-credit-card"></i> Pagos</a>
-        <a class="{{ request()->routeIs('admin.coupons*') ? 'on' : '' }}" href="{{ route('admin.coupons') }}"><i class="fas fa-ticket"></i> Bonos</a>
-        <a class="{{ request()->routeIs('admin.taxes*') ? 'on' : '' }}" href="{{ route('admin.taxes') }}"><i class="fas fa-percent"></i> Impuestos</a>
-        <div class="sep"></div>
-        <a class="{{ request()->routeIs('admin.pages*') ? 'on' : '' }}" href="{{ route('admin.pages') }}"><i class="fas fa-file-lines"></i> Páginas</a>
-        <a class="{{ request()->routeIs('admin.menu*') ? 'on' : '' }}" href="{{ route('admin.menu') }}"><i class="fas fa-bars"></i> Menú</a>
-        <a class="{{ request()->routeIs('admin.seo*') ? 'on' : '' }}" href="{{ route('admin.seo') }}"><i class="fas fa-magnifying-glass-chart"></i> SEO</a>
-        <a class="{{ request()->routeIs('admin.textos*') ? 'on' : '' }}" href="{{ route('admin.textos') }}"><i class="fas fa-language"></i> Idiomas y textos</a>
-        <a class="{{ request()->routeIs('admin.site*') ? 'on' : '' }}" href="{{ route('admin.site') }}"><i class="fas fa-gear"></i> Sitio</a>
+        @php
+            $yo = auth()->user();
+            $menuAdmin = [
+                ['dashboard', 'admin.dashboard', 'admin.dashboard', 'fas fa-gauge', 'Dashboard'],
+                ['reportes', 'admin.reports', 'admin.reports*', 'fas fa-chart-line', 'Reportes'],
+                ['pedidos', 'admin.orders', 'admin.orders*', 'fas fa-receipt', 'Pedidos'],
+                ['musica', 'admin.tracks', 'admin.tracks*', 'fas fa-music', 'Música'],
+                ['djs', 'admin.djs', 'admin.djs*', 'fas fa-headphones', 'DJs'],
+                ['suscripciones', 'admin.subs', 'admin.subs*', 'fas fa-id-card', 'Suscripciones'],
+                ['playlists', 'admin.playlists', 'admin.playlists*', 'fas fa-list-ul', 'Playlists'],
+                ['generos', 'admin.genres', 'admin.genres*', 'fas fa-tags', 'Géneros'],
+                ['pagos', 'admin.payments', 'admin.payments*', 'fas fa-credit-card', 'Pagos'],
+                ['bonos', 'admin.coupons', 'admin.coupons*', 'fas fa-ticket', 'Bonos'],
+                ['impuestos', 'admin.taxes', 'admin.taxes*', 'fas fa-percent', 'Impuestos'],
+                '-',
+                ['paginas', 'admin.pages', 'admin.pages*', 'fas fa-file-lines', 'Páginas'],
+                ['menu', 'admin.menu', 'admin.menu*', 'fas fa-bars', 'Menú'],
+                ['seo', 'admin.seo', 'admin.seo*', 'fas fa-magnifying-glass-chart', 'SEO'],
+                ['textos', 'admin.textos', 'admin.textos*', 'fas fa-language', 'Idiomas y textos'],
+                ['sitio', 'admin.site', 'admin.site*', 'fas fa-gear', 'Sitio'],
+                ['equipo', 'admin.users', 'admin.users*', 'fas fa-user-shield', 'Equipo y roles'],
+            ];
+            $hayAntes = false;
+        @endphp
+        @foreach ($menuAdmin as $m)
+            @if ($m === '-')
+                @if ($hayAntes)<div class="sep"></div>@endif
+                @php $hayAntes = false; @endphp
+            @elseif (\App\Support\Permisos::puedeVer($yo, $m[0]))
+                @php $hayAntes = true; @endphp
+                <a class="{{ request()->routeIs($m[2]) ? 'on' : '' }}" href="{{ route($m[1]) }}"><i class="{{ $m[3] }}"></i> {{ $m[4] }}@if (\App\Support\Permisos::nivel($yo, $m[0]) === 'ver')<i class="fas fa-eye" title="Solo lectura" style="margin-left:auto;color:#666;font-size:11px;"></i>@endif</a>
+            @endif
+        @endforeach
         <div class="abajo">
             <div class="sep"></div>
             <a class="{{ request()->routeIs('profile') ? 'on' : '' }}" href="{{ route('profile') }}"><i class="fas fa-user-gear"></i> Mi perfil</a>
@@ -62,12 +78,19 @@
         </div>
     </aside>
 
-    <main class="adm-main">
+    @php
+        $seccionActual = \App\Support\Permisos::seccionDeRuta((string) request()->route()?->getName());
+        $soloLectura = $seccionActual && $seccionActual !== 'dashboard' && \App\Support\Permisos::nivel(auth()->user(), $seccionActual) === 'ver';
+    @endphp
+    <main class="adm-main{{ $soloLectura ? ' solo-lectura' : '' }}">
         <div class="adm-top">
             <h1>@yield('titulo_pagina', 'Administración')</h1>
-            <span class="quien">{{ auth()->user()->name }} · Administrador</span>
+            <span class="quien">{{ auth()->user()->name }} · {{ \App\Support\Permisos::ROLES[auth()->user()->rolEquipo()] ?? 'Equipo' }}</span>
         </div>
 
+        @if ($soloLectura)
+            <div class="aviso" style="background:#1d2633;border-color:#2f4a6b;color:#bcd3f0;"><i class="fas fa-eye"></i> Modo consulta: tu rol puede ver esta sección pero no modificarla.</div>
+        @endif
         @if (session('status'))
             <div class="aviso">{{ session('status') }}</div>
         @endif
@@ -77,6 +100,19 @@
 
         @yield('content')
     </main>
+    @if ($soloLectura)
+        {{-- Modo consulta: sin botones para crear, editar o borrar; los formularios quedan de solo lectura. --}}
+        <style>
+            .solo-lectura form[method="POST"] button, .solo-lectura form[method="post"] button,
+            .solo-lectura a[href*="/nuevo"], .solo-lectura a[href*="/nueva"], .solo-lectura a[href*="/editar"] { display:none !important; }
+        </style>
+        <script>
+            document.querySelectorAll('.solo-lectura form[method="POST"], .solo-lectura form[method="post"]').forEach(function (f) {
+                f.querySelectorAll('input, textarea, select').forEach(function (i) { if (i.type !== 'hidden') i.disabled = true; });
+                f.addEventListener('submit', function (e) { e.preventDefault(); });
+            });
+        </script>
+    @endif
 </div>
 </body>
 </html>
