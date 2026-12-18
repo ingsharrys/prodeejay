@@ -71,7 +71,7 @@ class TrackAdminController extends Controller
         $inicio = microtime(true);
         $resultados = [];
 
-        foreach (self::pendientes()->orderBy('id')->take(min(20, max(1, (int) $request->input('cantidad', 5))))->get() as $track) {
+        foreach (self::pendientes()->orderBy('id')->take(min(20, max(1, (int) $request->input('cantidad', 3))))->get() as $track) {
             $r = PreviewAuto::generar($track);
             $resultados[] = [
                 'id'      => $track->id,
@@ -81,7 +81,8 @@ class TrackAdminController extends Controller
                 'editar'  => route('admin.tracks.edit', $track),
                 'preview' => $r['url'] ?? null,
             ];
-            if (microtime(true) - $inicio > 25) {
+            // Margen para no pasar los 100 s de Cloudflare ni el límite de PHP.
+            if (microtime(true) - $inicio > 20) {
                 break;
             }
         }
