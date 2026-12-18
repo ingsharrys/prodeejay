@@ -32,4 +32,13 @@ return [
 
     // Tamaño máximo de un archivo completo (se sube por trozos).
     'maximo' => 4 * 1024 * 1024 * 1024,
+
+    // Previews automáticos (Música → Generar previews): un fragmento del
+    // archivo completo, tomado desde el punto indicado (0.35 = al 35 %).
+    'preview' => [
+        'segundos'     => (int) env('PREVIEW_SEGUNDOS', 60),
+        'segundos_wav' => (int) env('PREVIEW_SEGUNDOS_WAV', 30),  // los WAV pesan ~10 MB por minuto
+        'inicio'       => (float) env('PREVIEW_INICIO', 0.35),
+        'carpeta'      => env('PREVIEW_CARPETA', 'previews-auto'),  // dentro de /music
+    ],
 ];

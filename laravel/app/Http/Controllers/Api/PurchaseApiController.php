@@ -110,16 +110,10 @@ class PurchaseApiController extends Controller
             'bono'     => ['nullable', 'string', 'max:40'],
         ]);
 
-        $plan = Plan::where('active', true)->findOrFail((int) $data['plan_id']);
+        // Solo planes con precio: un plan de $0 no se activa desde la app
+        // (antes regalaba descargas); solo el administrador lo asigna.
+        $plan = Plan::vendibles()->findOrFail((int) $data['plan_id']);
         $user = $request->user();
-
-        // Planes gratuitos: activación inmediata.
-        if ((float) $plan->price <= 0) {
-            $base = ($user->plan_id == $plan->id && $user->plan_expires_at?->isFuture()) ? $user->plan_expires_at : now();
-            $user->update(['plan_id' => $plan->id, 'plan_expires_at' => $base->copy()->addMonths(1)]);
-
-            return response()->json(['activado' => true, 'vence' => $user->plan_expires_at->toDateString()]);
-        }
 
         if (empty($metodos) || ! isset($metodos[$data['metodo'] ?? ''])) {
             return response()->json(['message' => __('movil.api.metodo_invalido')], 422);
@@ -224,7 +218,7 @@ class PurchaseApiController extends Controller
         ]);
 
         if (! empty($data['plan_id'])) {
-            $plan = Plan::where('active', true)->findOrFail((int) $data['plan_id']);
+            $plan = Plan::vendibles()->findOrFail((int) $data['plan_id']);
             $meses = (int) ($data['meses'] ?? 1);
             [$contexto, $subtotal, $unidades] = ['planes', round((float) $plan->price * $meses, 2), [[(float) $plan->price, $meses]]];
         } else {

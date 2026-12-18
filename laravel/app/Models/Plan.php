@@ -16,6 +16,21 @@ class Plan extends Model
         ];
     }
 
+    /**
+     * Planes que los clientes pueden comprar: activos y con precio.
+     * Un plan de $0 nunca se activa solo: solo el administrador puede
+     * asignarlo (Administración → Suscripciones).
+     */
+    public function scopeVendibles($query)
+    {
+        return $query->where('active', true)->where('price', '>', 0);
+    }
+
+    public function esVendible(): bool
+    {
+        return $this->active && (float) $this->price > 0;
+    }
+
     /** Suscriptores con este plan asignado y vigente. */
     public function users()
     {

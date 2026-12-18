@@ -169,6 +169,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/suscripciones/planes/{plan}', [\App\Http\Controllers\Admin\SubscriptionAdminController::class, 'updatePlan'])->name('admin.subs.plan.update');
     Route::post('/suscripciones/planes/{plan}/toggle', [\App\Http\Controllers\Admin\SubscriptionAdminController::class, 'togglePlan'])->name('admin.subs.plan.toggle');
     Route::post('/suscripciones/asignar', [\App\Http\Controllers\Admin\SubscriptionAdminController::class, 'assign'])->name('admin.subs.assign');
+    Route::post('/suscripciones/cancelar-gratis', [\App\Http\Controllers\Admin\SubscriptionAdminController::class, 'revocarGratis'])->name('admin.subs.revoke-free');
     Route::delete('/suscripciones/{user}', [\App\Http\Controllers\Admin\SubscriptionAdminController::class, 'revoke'])->name('admin.subs.revoke');
 
     Route::post('/djs/{dj}/toggle', [\App\Http\Controllers\Admin\DjAdminController::class, 'toggle'])->name('admin.djs.toggle');
@@ -187,6 +188,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/tracks', [\App\Http\Controllers\Admin\TrackAdminController::class, 'index'])->name('admin.tracks');
     Route::get('/tracks/nuevo', [\App\Http\Controllers\Admin\TrackAdminController::class, 'create'])->name('admin.tracks.create');
     Route::post('/tracks', [\App\Http\Controllers\Admin\TrackAdminController::class, 'store'])->name('admin.tracks.store');
+    Route::post('/tracks/previews/lote', [\App\Http\Controllers\Admin\TrackAdminController::class, 'previewsLote'])->name('admin.tracks.previews.lote');
+    Route::post('/tracks/previews/reintentar', [\App\Http\Controllers\Admin\TrackAdminController::class, 'previewsReintentar'])->name('admin.tracks.previews.reintentar');
+    Route::post('/tracks/{track}/preview', [\App\Http\Controllers\Admin\TrackAdminController::class, 'previewUno'])->name('admin.tracks.preview');
     Route::get('/tracks/{track}/editar', [\App\Http\Controllers\Admin\TrackAdminController::class, 'edit'])->name('admin.tracks.edit');
     Route::put('/tracks/{track}', [\App\Http\Controllers\Admin\TrackAdminController::class, 'update'])->name('admin.tracks.update');
     Route::delete('/tracks/{track}', [\App\Http\Controllers\Admin\TrackAdminController::class, 'destroy'])->name('admin.tracks.destroy');

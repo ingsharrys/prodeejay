@@ -107,7 +107,7 @@ class CatalogApiController extends Controller
     public function planes()
     {
         return response()->json([
-            'planes' => Plan::where('active', true)->orderBy('price')
+            'planes' => Plan::vendibles()->orderBy('price')
                 ->get()->map(fn ($p) => [
                     'id'        => $p->id,
                     'nombre'    => $p->name,
