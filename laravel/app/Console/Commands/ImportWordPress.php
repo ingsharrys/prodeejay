@@ -109,12 +109,12 @@ class ImportWordPress extends Command
         foreach ($terminosDj as $t) {
             $dj = Dj::where('wp_term_id', $t->term_id)->first() ?? ($indice[WpCatalogo::normalizar($t->name)] ?? null);
             if ($dj) {
-                $dj->update(['name' => $t->name, 'bio' => $dj->bio ?: (trim((string) $t->description) ?: null)]);
+                $dj->update(['name' => $t->name, 'bio' => $dj->bio ?: ($t->description ?: null)]);
             } else {
                 $dj = Dj::create([
                     'name'       => $t->name,
                     'slug'       => WpCatalogo::slugLibre($t->slug ?: $t->name),
-                    'bio'        => trim((string) $t->description) ?: null,
+                    'bio'        => $t->description ?: null,
                     'wp_term_id' => $t->term_id,
                     'active'     => true,
                 ]);
@@ -122,34 +122,18 @@ class ImportWordPress extends Command
             $indice[WpCatalogo::normalizar($dj->name)] = $dj;
         }
 
-        // --- DJs que estaban como CATEGORÍA del producto ---
+        // --- DJs que estaban como CATEGORÍA del producto (o en "PACKS <DJ>") ---
         [$mapaCategorias, $nuevosDj] = $catalogo->djsDeCategorias($indice);
         $this->info('DJs: ' . count($terminosDj) . ' del atributo "DJ", ' . count($mapaCategorias) . ' desde categorías (' . count($nuevosDj) . ' nuevos)');
 
-        // --- Géneros: categorías que no son contenedores ni DJs ---
-        $categoriasDj = $catalogo->categoriasDj();
-        foreach ($catalogo->terminos('product_cat') as $t) {
-            if (in_array($t->slug, WpCatalogo::CONTENEDORES, true) || isset($categoriasDj[$t->term_id]) || $catalogo->esGrupoDjs($t->term_id)) {
-                continue;
-            }
-            $genero = Genre::where('wp_term_id', $t->term_id)->first();
-            if ($genero) {
-                $genero->update(['name' => $t->name]);
-            } else {
-                $slug = Str::slug($t->slug ?: $t->name) ?: 'genero';
-                for ($base = $slug, $n = 2; Genre::where('slug', $slug)->exists(); $n++) {
-                    $slug = $base . '-' . $n;
-                }
-                Genre::create(['name' => $t->name, 'slug' => $slug, 'wp_term_id' => $t->term_id]);
-            }
-        }
+        // --- Géneros: solo las categorías que son géneros (las repetidas van juntas) ---
+        $generoPorTerm = $catalogo->mapaGeneros(true);
         $this->info('Géneros: ' . Genre::count());
 
         // --- Tracks (productos) ---
         $productos = $catalogo->productos();
-        $metas = $catalogo->metaProductos(['_price', '_product_attributes', '_downloadable_files']);
+        $metas = $catalogo->metaProductos(['_price']);
         $archivos = $catalogo->archivos();
-        $generoPorTerm = Genre::whereNotNull('wp_term_id')->pluck('id', 'wp_term_id')->all();
         $mapaPaDj = $catalogo->mapaPaDj($indice);
 
         $barra = $this->output->createProgressBar(count($productos));
@@ -158,42 +142,44 @@ class ImportWordPress extends Command
         $conDj = 0;
 
         foreach ($productos as $p) {
-            $meta = $metas[$p->ID] ?? [];
             $datosAttr = $archivos[$p->ID] ?? WpCatalogo::datosDeAtributos([]);
 
             // Artista y BPM: atributos de taxonomía; si no, los personalizados.
-            $artista = $this->nombreDeTermino($this->primerTerminoDe($p->ID, 'pa_artista')) ?: $datosAttr['artista'];
-            $bpm = $this->nombreDeTermino($this->primerTerminoDe($p->ID, 'pa_bpm')) ?: $datosAttr['bpm'];
+            $artista = WpCatalogo::texto($this->nombreDeTermino($this->primerTerminoDe($p->ID, 'pa_artista'))) ?: $datosAttr['artista'];
+            $bpm = WpCatalogo::texto($this->nombreDeTermino($this->primerTerminoDe($p->ID, 'pa_bpm'))) ?: $datosAttr['bpm'];
 
             // DJ: atributo "DJ", categoría de DJ, atributo de texto o carpeta /dj/ del archivo.
-            $djId = WpCatalogo::djPara($catalogo->origenDj($p->ID), $mapaCategorias, $indice, true, $mapaPaDj);
+            $djId = $catalogo->djPara($catalogo->origenDj($p->ID), $mapaCategorias, $indice, true, $mapaPaDj);
             $djId = is_numeric($djId) ? (int) $djId : null;
 
-            // Género (primera categoría que no es contenedor ni DJ) y tipo.
             $categoriaGenero = $catalogo->categoriaGenero($p->ID);
-            $genreId = $categoriaGenero ? ($generoPorTerm[$categoriaGenero] ?? null) : null;
-            $tipo = $this->tipo($p->ID, $p->post_title);
+            $esPlan = $catalogo->esPlan($p->ID);
 
             $track = Track::firstOrNew(['wp_product_id' => $p->ID]);
             $nuevo = ! $track->exists;
             $datos = [
                 'title'         => $p->post_title,
                 'slug'          => $this->slugUnico($p->post_name ?: $p->post_title, $p->ID),
-                'type'          => $tipo,
+                'type'          => $catalogo->tipoDe($p->ID, $p->post_title),
                 'dj_id'         => $djId,
-                'genre_id'      => $genreId,
+                'genre_id'      => $categoriaGenero ? ($generoPorTerm[$categoriaGenero] ?? null) : null,
                 'artist'        => $artista ?: null,
                 'bpm'           => $bpm ?: null,
                 'preview_url'   => $datosAttr['preview'],
                 'file_url'      => $datosAttr['archivo'],
-                'price'         => (float) ($meta['_price'] ?? 0),
+                'price'         => (float) ($metas[$p->ID]['_price'] ?? 0),
                 'released_at'   => substr($p->post_date, 0, 10),
                 'wp_attributes' => $datosAttr['atributos'],
             ];
             if (! $nuevo) {
-                // Al re-sincronizar no se pierde lo que WordPress no trae: enlaces
-                // subidos desde Laravel, ni el DJ o el género puestos a mano.
-                foreach (['preview_url', 'file_url', 'dj_id', 'genre_id'] as $campo) {
+                // Al re-sincronizar no se pierde lo hecho en Laravel: los enlaces
+                // (subidos o reenlazados con /music), ni el DJ o el género puestos a mano.
+                foreach (['preview_url', 'file_url'] as $campo) {
+                    if (empty($datos[$campo]) || ! empty($track->$campo)) {
+                        unset($datos[$campo]);
+                    }
+                }
+                foreach (['dj_id', 'genre_id'] as $campo) {
                     if (empty($datos[$campo])) {
                         unset($datos[$campo]);
                     }
@@ -202,7 +188,9 @@ class ImportWordPress extends Command
             $track->fill($datos);
             if ($nuevo) {
                 // Solo al crear: no se reactiva lo que se desactivó en el admin.
-                $track->active = true;
+                $track->active = ! $esPlan;
+            } elseif ($esPlan) {
+                $track->active = false;   // los planes no son canciones
             }
             $track->save();
             if ($track->dj_id) {
@@ -216,14 +204,11 @@ class ImportWordPress extends Command
         $this->newLine();
         $this->info("Tracks: {$importados} nuevos, {$actualizados} actualizados · con DJ: {$conDj} de " . count($productos));
 
-        // Géneros que en realidad eran DJs o la categoría que los agrupa
-        // (de importaciones anteriores): se quitan.
-        $grupos = $catalogo->terminos('product_cat')->keys()->filter(fn ($id) => $catalogo->esGrupoDjs($id))->all();
-        $generosDj = Genre::whereIn('wp_term_id', array_merge(array_keys($categoriasDj), $grupos))->pluck('id');
-        if ($generosDj->isNotEmpty()) {
-            Track::whereIn('genre_id', $generosDj)->update(['genre_id' => null]);
-            Genre::whereIn('id', $generosDj)->delete();
-            $this->info("Géneros que eran DJs y se quitaron: {$generosDj->count()}");
+        // Correcciones finales (géneros falsos o repetidos, tipos, textos): las de wp:analizar.
+        if ($this->callSilently('wp:analizar', ['--aplicar' => true, '--sin-pruebas' => true]) === self::SUCCESS) {
+            $this->info('Correcciones aplicadas (detalle y archivos caídos: php artisan wp:analizar).');
+        } else {
+            $this->warn('No se pudieron aplicar las correcciones finales: corre php artisan wp:analizar para ver el detalle.');
         }
 
         // Foto de cada DJ que no tenga: la imagen del producto más reciente.
@@ -478,33 +463,6 @@ class ImportWordPress extends Command
         $fila = $this->wp('terms')->where('term_id', $termId)->first(['name']);
 
         return $fila?->name;
-    }
-
-    /** Tipo del track según la primera categoría y el título. */
-    private function tipo(int $postId, string $titulo): string
-    {
-        $primera = DB::connection('wordpress')
-            ->table($this->prefix . 'term_relationships as tr')
-            ->join($this->prefix . 'term_taxonomy as tt', 'tr.term_taxonomy_id', '=', 'tt.term_taxonomy_id')
-            ->join($this->prefix . 'terms as t', 'tt.term_id', '=', 't.term_id')
-            ->where('tr.object_id', $postId)
-            ->where('tt.taxonomy', 'product_cat')
-            ->orderBy('tr.term_order')
-            ->first(['t.name', 't.slug']);
-
-        $tipo = 'audio';
-        if ($primera) {
-            if ($primera->slug === 'video' || Str::contains(Str::lower($primera->name), 'video')) {
-                $tipo = 'video';
-            } elseif ($primera->slug === '1videos') {
-                $tipo = 'set';
-            }
-        }
-        if (Str::contains(Str::lower($titulo), 'pack')) {
-            $tipo = 'pack';
-        }
-
-        return $tipo;
     }
 
     private function slugUnico(string $base, int $wpId): string
