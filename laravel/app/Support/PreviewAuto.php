@@ -86,9 +86,11 @@ class PreviewAuto
             if ($tipo === null) {
                 $pagina = self::describirPagina($sonda);
 
-                return self::error($pagina !== null
-                    ? "el servidor del archivo devolvió una página web («{$pagina}») en vez del audio"
-                    : 'el archivo no parece un MP3 ni un WAV válido');
+                return self::error(match (true) {
+                    self::esDominioEstacionado($sonda) => self::ESTACIONADO,
+                    $pagina !== null                   => "el servidor del archivo devolvió una página web («{$pagina}») en vez del audio",
+                    default                            => 'el archivo no parece un MP3 ni un WAV válido',
+                });
             }
 
             [$clip, $segundos] = $tipo === 'wav'
@@ -220,8 +222,12 @@ class PreviewAuto
                 $tipo = Str::lower((string) $respuesta->header('Content-Type'));
                 $cloudflare = $respuesta->header('cf-mitigated') !== '';  // desafío anti-robots de Cloudflare
                 if (! in_array($estado, [200, 206], true) || str_contains($tipo, 'text/html')) {
-                    $pagina = PreviewAuto::describirPagina($respuesta->toPsrResponse()->getBody()->read(16384));
+                    $html = $respuesta->toPsrResponse()->getBody()->read(16384);
                     $respuesta->toPsrResponse()->getBody()->close();
+                    if (PreviewAuto::esDominioEstacionado($html)) {
+                        throw new RuntimeException(PreviewAuto::ESTACIONADO);
+                    }
+                    $pagina = PreviewAuto::describirPagina($html);
                     throw new RuntimeException(
                         (str_contains($tipo, 'text/html') ? 'el servidor del archivo devolvió una página web' : 'el servidor del archivo respondió') . " (HTTP {$estado}"
                         . ($pagina ? ": «{$pagina}»" : '') . ')'
@@ -345,6 +351,14 @@ class PreviewAuto
         return Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($html))), 80) ?: 'página sin título';
     }
 
+    public const ESTACIONADO = 'el dominio del archivo está vencido o estacionado (muestra una página de anuncio en vez del audio): el archivo ya no está ahí';
+
+    /** ¿Es la página de un dominio vencido/estacionado (GoDaddy "lander", Sedo, "domain for sale"…)? */
+    public static function esDominioEstacionado(?string $html): bool
+    {
+        return (bool) preg_match('#/lander[?"\'/]|\bparked\b|domain\s+(is\s+)?for\s+sale|buy\s+this\s+domain|dominio\s+(est[aá]\s+)?(a\s+la\s+venta|en\s+venta)|sedoparking|parkingcrew|bodis\.com|afternic#i', (string) $html);
+    }
+
     /** ¿La respuesta parece una protección anti-robots (Cloudflare, firewall, hotlink)? */
     public static function esBloqueo(int $estado, string $pagina, bool $cloudflare): bool
     {
@@ -372,6 +386,9 @@ class PreviewAuto
                 $mb = $fuente->tamano() ? ' de ' . round($fuente->tamano() / 1048576, 1) . ' MB' : '';
 
                 return 'OK: ' . strtoupper($tipo) . $mb . ' — se puede generar el preview';
+            }
+            if (self::esDominioEstacionado($inicio)) {
+                return 'NO: ' . self::ESTACIONADO;
             }
             $pagina = self::describirPagina($inicio);
 
