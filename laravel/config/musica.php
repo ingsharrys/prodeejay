@@ -40,5 +40,9 @@ return [
         'segundos_wav' => (int) env('PREVIEW_SEGUNDOS_WAV', 30),  // los WAV pesan ~10 MB por minuto
         'inicio'       => (float) env('PREVIEW_INICIO', 0.35),
         'carpeta'      => env('PREVIEW_CARPETA', 'previews-auto'),  // dentro de /music
+        // Carpeta "domains" de Hostinger (…/domains/<dominio>/public_html): si los
+        // archivos están en otro dominio de la misma cuenta se leen del disco.
+        // Se detecta sola; aquí solo hace falta si la detección falla.
+        'dominios'     => env('PREVIEW_DOMINIOS'),
     ],
 ];

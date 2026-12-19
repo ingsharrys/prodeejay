@@ -84,7 +84,11 @@ class PreviewAuto
             $sonda = $fuente->leer(0, self::SONDA);
             $tipo = self::formato($sonda);
             if ($tipo === null) {
-                return self::error('el archivo no parece un MP3 ni un WAV válido');
+                $pagina = self::describirPagina($sonda);
+
+                return self::error($pagina !== null
+                    ? "el servidor del archivo devolvió una página web («{$pagina}») en vez del audio"
+                    : 'el archivo no parece un MP3 ni un WAV válido');
             }
 
             [$clip, $segundos] = $tipo === 'wav'
@@ -195,9 +199,14 @@ class PreviewAuto
             {
                 $hasta = $desde + $cantidad - 1;
                 try {
+                    // Como un navegador que viene del propio sitio: hay servidores que
+                    // bloquean las peticiones "de robot" o los enlaces desde otros sitios.
                     $respuesta = Http::withHeaders([
-                        'Range'      => "bytes={$desde}-{$hasta}",
-                        'User-Agent' => 'Mozilla/5.0 (compatible; ProdeejayRemix-Preview/1.0)',
+                        'Range'           => "bytes={$desde}-{$hasta}",
+                        'User-Agent'      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+                        'Accept'          => 'audio/mpeg,audio/*;q=0.9,*/*;q=0.8',
+                        'Accept-Language' => 'es-ES,es;q=0.9,en;q=0.8',
+                        'Referer'         => rtrim((string) config('app.url'), '/') . '/',
                     ])->connectTimeout(8)->timeout(25)->withOptions(['stream' => true])->get($this->url);
                 } catch (\Illuminate\Http\Client\ConnectionException $e) {
                     // Al leer por partes, PHP informa igual un servidor caído que uno lento.
@@ -208,12 +217,17 @@ class PreviewAuto
                 if ($estado === 416) {
                     return '';
                 }
-                if (! in_array($estado, [200, 206], true)) {
-                    throw new RuntimeException("el servidor del archivo respondió HTTP {$estado}");
-                }
                 $tipo = Str::lower((string) $respuesta->header('Content-Type'));
-                if (str_contains($tipo, 'text/html')) {
-                    throw new RuntimeException('el enlace abre una página web, no el archivo de audio');
+                $cloudflare = $respuesta->header('cf-mitigated') !== '';  // desafío anti-robots de Cloudflare
+                if (! in_array($estado, [200, 206], true) || str_contains($tipo, 'text/html')) {
+                    $pagina = PreviewAuto::describirPagina($respuesta->toPsrResponse()->getBody()->read(16384));
+                    $respuesta->toPsrResponse()->getBody()->close();
+                    throw new RuntimeException(
+                        (str_contains($tipo, 'text/html') ? 'el servidor del archivo devolvió una página web' : 'el servidor del archivo respondió') . " (HTTP {$estado}"
+                        . ($pagina ? ": «{$pagina}»" : '') . ')'
+                        . (PreviewAuto::esBloqueo($estado, (string) $pagina, $cloudflare) ? ' — parece un bloqueo/protección anti-robots de ese sitio' : '')
+                        . ($estado === 404 || Str::contains(Str::lower((string) $pagina), ['not found', 'no encontrad', '404']) ? ' — el archivo no existe en esa dirección' : '')
+                    );
                 }
 
                 $cuerpo = $respuesta->toPsrResponse()->getBody();
@@ -277,7 +291,94 @@ class PreviewAuto
             }
         }
 
+        // Otro dominio de la misma cuenta de Hostinger (~/domains/<dominio>/public_html):
+        // se lee del disco, sin pasar por internet ni por la protección de ese sitio.
+        $host = Str::lower((string) parse_url($url, PHP_URL_HOST));
+        if ($host !== '' && ($raiz = self::carpetaDeDominio($host))) {
+            $real = @realpath($raiz . '/' . ltrim(rawurldecode((string) parse_url($url, PHP_URL_PATH)), '/'));
+            if ($real && is_file($real) && str_starts_with($real, $raiz . DIRECTORY_SEPARATOR)) {
+                return $real;
+            }
+        }
+
         return null;
+    }
+
+    /**
+     * Carpeta pública de un dominio alojado en esta misma cuenta de Hostinger
+     * (…/domains/<dominio>/public_html), o null si no está aquí.
+     */
+    public static function carpetaDeDominio(string $host): ?string
+    {
+        static $dominios = false;
+        if ($dominios === false) {
+            $dominios = config('musica.preview.dominios') ? (@realpath((string) config('musica.preview.dominios')) ?: null) : null;
+            $dir = $dominios ? '/' : base_path();
+            for ($i = 0; $i < 8 && $dir !== dirname($dir); $i++) {
+                $dir = dirname($dir);
+                if (basename($dir) === 'domains') {
+                    $dominios = $dir;
+                    break;
+                }
+            }
+        }
+        $host = preg_replace('/^www\./', '', Str::lower($host));
+        if (! $dominios || ! preg_match('/^[a-z0-9.-]+$/', $host) || str_contains($host, '..')) {
+            return null;
+        }
+        $raiz = @realpath($dominios . '/' . $host . '/public_html');
+
+        return ($raiz && is_dir($raiz)) ? $raiz : null;
+    }
+
+    /** Título o texto inicial de una página web recibida en lugar del audio. */
+    public static function describirPagina(?string $html): ?string
+    {
+        $html = (string) $html;
+        if (! preg_match('/<(html|!doctype|head|body|title)\b/i', $html)) {
+            return null;
+        }
+        if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $m) && trim(strip_tags($m[1])) !== '') {
+            return Str::limit(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'))), 80);
+        }
+
+        return Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($html))), 80) ?: 'página sin título';
+    }
+
+    /** ¿La respuesta parece una protección anti-robots (Cloudflare, firewall, hotlink)? */
+    public static function esBloqueo(int $estado, string $pagina, bool $cloudflare): bool
+    {
+        return in_array($estado, [401, 403, 429, 503], true)
+            || ($cloudflare && $estado !== 404)
+            || Str::contains(Str::lower($pagina), ['just a moment', 'attention required', 'access denied', 'forbidden', 'un momento', 'captcha', 'security check', 'acceso denegado']);
+    }
+
+    /**
+     * Diagnóstico de una URL de archivo (para wp:analizar): si se puede leer
+     * desde este servidor y en qué formato está.
+     */
+    public static function probar(string $url): string
+    {
+        try {
+            if ($local = self::rutaLocal($url)) {
+                $tipo = self::formato((string) file_get_contents($local, false, null, 0, self::SONDA));
+
+                return 'OK: está en esta misma cuenta, se lee del disco' . ($tipo ? ' (' . strtoupper($tipo) . ')' : ' — pero no parece MP3/WAV');
+            }
+            $fuente = self::abrir($url);
+            $inicio = $fuente->leer(0, self::SONDA);
+            $tipo = self::formato($inicio);
+            if ($tipo) {
+                $mb = $fuente->tamano() ? ' de ' . round($fuente->tamano() / 1048576, 1) . ' MB' : '';
+
+                return 'OK: ' . strtoupper($tipo) . $mb . ' — se puede generar el preview';
+            }
+            $pagina = self::describirPagina($inicio);
+
+            return 'NO: ' . ($pagina !== null ? "devolvió una página web («{$pagina}»)" : 'el contenido no es MP3 ni WAV');
+        } catch (Throwable $e) {
+            return 'NO: ' . $e->getMessage();
+        }
     }
 
     /** Codifica espacios y caracteres especiales de la ruta sin codificar dos veces. */
